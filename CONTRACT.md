@@ -35,6 +35,16 @@
 - **Commands:** No fixed rate: the robot publishes when it decides. The last value received stays applied until a new one arrives, like a real PWM signal. Before the first command, steering = 0 and throttle = 0.
 - **Topics:** Absolute names, no namespace. If several vehicles are simulated later, each one gets its own namespace (e.g. `/car1/scan`).
 
+## Rationale
+
+<!-- The non-obvious choices. Read before changing them. -->
+
+- **Contract vs profile:** if changing a value would *break* the robot code, it belongs here; if it would only make the robot *work worse*, it belongs in a profile.
+- **Commands are physical quantities, not PWM:** the brain says what it wants; turning that into PWM (calibration, ESC reverse sequence) is driver code and depends on the hardware. Cost: the robot's PWM calibration is not tested in simulation.
+- **Throttle is an open-loop effort, not a speed:** a servo guarantees an angle (closed loop inside), an ESC does not guarantee a speed (it depends on battery, friction, slope). A command in m/s needs a speed controller on the robot side; add one before adding a m/s topic.
+- **The encoder measures its own shaft, not the chassis:** a wheel spinning against a wall must read > 0, as on the real car; robot code may detect crashes from "motor pushes, encoder reads ~0".
+- **Real-time factor 1.0:** robot code may use the system clock and blocking loops; a faster or slower simulation would change its behaviour.
+
 ## Open questions
 
 <!-- Questions about the contract or the simulator itself.
