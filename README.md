@@ -23,3 +23,7 @@ simulator itself does not exist yet.
 ## Context
 
 Started by the ENSTA Paris team (PIE 21, 2026-27).
+
+## License
+
+Apache License 2.0, see [`LICENSE`](LICENSE).
