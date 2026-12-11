@@ -1,115 +1,168 @@
-# Vehicle profile: CoVAPSy 2026-27, yellow car
+# Vehicle profile: CoVAPSy 2026-27, ENSTA yellow car
 
-<!-- What the simulator must imitate to behave like the real yellow car
-     as it is in 2026-27: Tamiya TT02 chassis, ENS Saclay / IUT Cachan board,
-     Raspberry Pi + Arduino, running the 2024-25 robot code (lmartim4/Voiture-Autonome).
-     The message formats are defined in CONTRACT.md; this file only holds
-     the hardware data behind them. -->
+<!-- The data the simulator needs to imitate the real ENSTA yellow car
+     (Tamiya TT02) as it is in 2026-27. The message formats are in CONTRACT.md.
 
-Every value says where it comes from:
+     Only data the simulator uses is listed here: data that changes what the
+     robot reads on a contract topic, or how the car moves after a command.
+     Data the robot side needs (calibrations, conversions) is listed at the end,
+     for the robot adapter.
 
-- **code**: read in the 2024-25 robot code or Arduino firmware
-- **report**: written in a project document (named in the cell)
-- **measured**: measured on the yellow car (with the date)
-- **unknown**: not known yet; the value is a placeholder until it is measured
+     Sorted by what each group unlocks in the simulator code, so the data can be
+     collected step by step while the code is written. -->
 
-## Sensors
+How to read the columns:
 
-### LiDAR (`/scan`)
+- **Expected**: a hint from past code, reports, datasheets or the race rules (source in brackets). It may be outdated or not match the part really mounted: **never use it as a value**. It tells what to look for, and shows when something has changed.
+- **Measured**: the only value the simulator uses, with the date. Empty = not measured yet.
 
-| Parameter                                   | Value                                                                             | Source                                           |
-| ------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Model                                       | RPLidar A2M12 (black and purple), 256000 baud                                     | report (tutorial 25-26, hardware overview 24-25) |
-| Possible replacement                        | RPLidar C1, being considered because of a known fault on the yellow car's LiDAR   | report (intro 26-27)                             |
-| Rate                                        | 10 Hz                                                                             | unknown                                          |
-| Heading offset (`LIDAR_HEADING_OFFSET_DEG`) | -89° (2024-25 default); -90° in the 2025-26 `config.json`                         | code                                             |
-| Restart                                     | the LiDAR only restarts with an empty buffer: after an abrupt stop, cut all power | report (tutorial 25-26)                          |
+## 1. Build the car and the track
 
-**Open questions:** Will the A2M12 be replaced by a C1 this year? Real range, points per revolution and rate of the mounted LiDAR? Real `LIDAR_HEADING_OFFSET_DEG` in the yellow car's `config.json`? On the real car, are robot indices 60–120 really on the left? What is the known fault (the intro mentions bad detection of the green wall)?
+Unlocks: the vehicle model and the world.
 
-### Camera (`/camera/image_raw`)
+### Components
 
-| Parameter  | Value                                                 | Source                           |
-| ---------- | ----------------------------------------------------- | -------------------------------- |
-| Model      | unknown (Camera Module 3 Wide requested in 2024-25)   | report (camera team 24-25)       |
-| Resolution | 160×120                                               | code                             |
-| Mounting   | upside down; the robot code rotates the image by 180° | code, report (camera team 24-25) |
-| Rate       | 30 Hz                                                 | unknown                          |
+In code, name each component by its **role** (first column), never by its model.
 
-**Open questions:** Which camera module is mounted on the yellow car? Its real horizontal field of view at 160×120? Real frame rate?
+| Role (name in code) | Component | Expected model | Measured model |
+| --- | --- | --- | --- |
+| `chassis` | Chassis | Tamiya TT02, shaft-driven 4WD (CoVAPSy rules, Tamiya) | |
+| `motor` | Drive motor | ? (TT02 kits ship a 540 brushed motor) | |
+| `esc` | Electronic speed controller | Maverick MSC-30BR-WP, brushed, 40 A (tutorial 25-26, retailer listing) | |
+| `servo` | Steering servo | ? | |
+| `lidar` | LiDAR | RPLidar A2M12 (tutorial 25-26); a C1 is being considered (intro 26-27) | |
+| `camera` | Camera | Camera Module 3 Wide requested (camera team 24-25) | |
+| `encoder` | Speed encoder | optical fork + slotted disc (final report 23-24) | |
+| `ultrasonic_rear` | Rear ultrasonic sensor | SRF10 (final report 23-24) | |
+| `battery` | Drive battery | NiMH 7.2 V, at most 5000 mAh (tutorial 25-26, CoVAPSy rules) | |
+| `imu` | Inertial unit (not used by the 2024-25 code) | LSM6DS3, built into an Arduino Nano 33 IoT (Deep-Drive-APEX docs) | |
 
-### Speed encoder (`/encoder/angular_speed`)
+### Vehicle
 
-| Parameter                    | Value                                                                                  | Source                                               |
-| ---------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Sensor                       | optical fork + slotted disc (2023-24); "encoder attached to the car's wheel" (2024-25) | report (final report 23-24, hardware overview 24-25) |
-| Rate                         | ~14 Hz (firmware loop: 20 ms + 50 ms delays)                                           | code                                                 |
-| Speed computation            | from the interval between the last two pulses                                          | code                                                 |
-| Zero speed                   | no pulse for 250 ms → 0                                                                | code                                                 |
-| Conversion used by the robot | 213 pulses per metre (`TICKS_TO_METER`)                                                | code                                                 |
+Lengths in mm. Origin: centre of the rear axle, on the ground (CONTRACT.md).
 
-**Open questions:** Which shaft is it on: motor shaft or a wheel? Slots per revolution? Gear ratio motor → wheel? Wheel radius?
+| Parameter | Used for | Expected | Measured |
+| --- | --- | --- | --- |
+| Drive: 4WD, or front drive removed? | which wheels push | 4WD as shipped; the rules suggest removing front drive to turn tighter (CoVAPSy rules) | |
+| Wheelbase | turning radius (bicycle model) | ~257–258 (Tamiya TT02 kits) | |
+| Front track | splitting the steering angle between the wheels (Ackermann) | ? | |
+| Rear track | wheel contact, stability | ? | |
+| Wheel radius | wheel rotation ↔ car speed, encoder | ~33 (67 mm tyres on some TT02 kits) | |
+| Overall length, width, height | collision box | within the rules: 400–480 × 160–190 × 115–190 (final report 23-24) | |
+| Front overhang, rear overhang | position of the collision box | ? | |
+| Body shape seen from the side and from behind | what other cars' LiDAR sees; collisions | body covers > 80 %, opaque rear rectangle ≥ 150 × 110 (CoVAPSy rules) | |
+| Maximum wheel angle, left | steering saturation | ? | |
+| Maximum wheel angle, right | steering saturation | ? | |
 
-### Rear ultrasonic (`/ultrasonic/rear`)
+### Track
 
-| Parameter | Value | Source |
-| --- | --- | --- |
-| Model | SRF10 (I2C, address 0x70) | report (final report 23-24), code |
-| Rate | ~14 Hz (firmware loop) | code |
-| Resolution | integer cm | code |
-| Error value | -1 (no answer within 10 ms) | code |
+| Parameter | Used for | Expected | Measured |
+| --- | --- | --- | --- |
+| Track width (between the walls) | world | > 700 mm everywhere (CoVAPSy rules) | |
+| Wall height | world, what the LiDAR and camera see | 200 mm (CoVAPSy rules) | |
+| Smallest wall curve radius | world | R ≥ 400 mm; straight elements and arcs (CoVAPSy rules) | |
+| Wall colours | world, camera | green on the right, red on the left in one direction, swapped in the other; green RAL 6024, red RAL 3020 (CoVAPSy rules) | |
+| Floor | world, grip, camera | grey linoleum, Gerflor "concrete effect leone anthracite" (CoVAPSy rules) | |
+| Shape of the ENS test track | world | ? (the race layout is unknown before race day) | |
+| Obstacles | world | car-sized fixed obstacles; other cars (4–8 per race) (CoVAPSy rules) | |
 
-**Open questions:** What does the real SRF10 return when nothing is in range (0 would stop every reverse manoeuvre immediately)? Mounting position (height, offset from the rear)? Real range and beam cone on the car?
+## 2. Drive the simulated car with the robot code
 
-### Battery voltage (`/battery`)
+Unlocks: actuator models and the sensors the robot code needs to run (LiDAR, encoder, ultrasonic).
 
-| Parameter | Value | Source |
-| --- | --- | --- |
-| Type | NiMH, 7.2 V nominal; 3600 mAh (×2) and 3300 mAh (×1) | report (tutorial 25-26) |
-| Full | ~8.2 V | report (tutorial 25-26, hardware overview 24-25) |
-| Minimum for correct operation | 7.3 V (hardware overview 24-25 says ~7.0 V) | report (tutorial 25-26) |
-| Power split | since 2026 a power bank feeds the Raspberry Pi; the battery feeds the motors | report (tutorial 25-26) |
-| Rate | ~14 Hz (firmware loop) | code |
-| Measurement | `analogRead(A3) × 9.1 / 1023` | code |
-| Simulated behaviour | constant value for now | — |
+### Throttle → speed
 
-**Open questions:** Which constant value to use? Should the simulator later model the speed loss as the battery discharges?
+Contract throttle = robot `s / 3` (2024-25 code drives at s = 0.5–1.1, reverses at s = -1.2 to -2.0). Measure with a stopwatch over 2 m **and** log the encoder at the same time: the stopwatch gives the true speed, which checks the encoder conversion.
 
-## Actuators
+| Parameter | Used for | Expected | Measured |
+| --- | --- | --- | --- |
+| Speed at throttle 0.10 (s = 0.3) | motor model | ? | |
+| Speed at throttle 0.17 (s = 0.5) | motor model | ? | |
+| Speed at throttle 0.27 (s = 0.8) | motor model | ? | |
+| Speed at throttle 0.37 (s = 1.1) | motor model | ? | |
+| Speed at throttle -0.40 (s = -1.2) | motor model, reverse | ? | |
+| Speed at throttle -0.67 (s = -2.0) | motor model, reverse | ? | |
+| Smallest throttle that moves the car, forward / reverse | ESC deadband | ? | |
+| Battery voltage during these measurements | context of the curve | ? | |
 
-### Steering (`/cmd/steering_angle`)
+### LiDAR
 
-| Parameter | Value | Source |
-| --- | --- | --- |
-| Servo PWM range | 50 Hz, duty 5–10 %; calibrated with `test_pwm_direction.py` (official competition repository) | report (tutorial 25-26) |
-| Duty used by the robot | 5.0–8.6 %, centre 6.8 %, 0.1 %/° (defaults) | code; the real values are in the yellow car's `config.json` |
-| Software limit | 18° (`STEER_LIMIT`, default) | code |
-| Angle requested by reverse manoeuvres | ±30° | code |
+| Parameter | Used for | Expected | Measured |
+| --- | --- | --- | --- |
+| Model | everything below | A2M12 (tutorial 25-26) | |
+| Range min / max | invalid readings | A2M12: 0.2–12 m; C1: 0.05–12 m white, 6 m black (Slamtec datasheets) | |
+| Points per revolution | scan resolution | A2M12: 16 000 samples/s → 1600 points at 10 Hz (0.225°); C1: 5000 samples/s → 500 points (0.72°) (Slamtec datasheets) | |
+| Rate | scan rate | 10 Hz typical; A2M12 5–15 Hz, C1 8–12 Hz (Slamtec datasheets) | |
+| Position x, y, z | origin of the scan | z must be below the 200 mm walls | |
+| Blind sectors (angles hidden by the car itself: mast, camera, cables) | what the scan cannot see | ? | |
 
-**Open questions:** Real maximum wheel angle? Servo speed and delay? In the 2024-25 code, is a positive angle left or right? Does 1° in the 2024-25 code really give 1° at the wheel?
+### Speed encoder
 
-### Throttle (`/cmd/throttle`)
+| Parameter | Used for | Expected | Measured |
+| --- | --- | --- | --- |
+| Shaft it is mounted on | which rotation to publish | motor shaft (final report 23-24) **or** a wheel (hardware overview 24-25) | |
+| Gear ratio motor → wheel (if on the motor) | shaft speed from wheel speed | 8.27 : 1 with the stock TT02 pinion; 7.28–11.38 with other pinions (Tamiya) | |
+| Rate | publishing rate | ~14 Hz (Arduino firmware) | |
 
-| Parameter | Value | Source |
-| --- | --- | --- |
-| ESC | Maverick MSC-30BR-WP (brushed) | report (tutorial 25-26), code |
-| PWM | 50 Hz, duty 5 % (full reverse) – 7.5 % (neutral) – 10 % (full forward) | report (tutorial 25-26), code |
-| Reverse | the ESC needs full reverse → short neutral → reverse; without the neutral step it only brakes | report (tutorial 25-26) |
-| Calibration | neutral, maximum and waiting time must be recalibrated after every battery change (`test_pwm_propulsion.py`) | report (tutorial 25-26) |
-| Deadband applied by the robot | \|s\| < 0.1 (of ±3) → neutral | code |
-| Reverse entry sent by the robot | 7.0 % for 30 ms → neutral for 30 ms → reverse | code |
-| Reverse exit sent by the robot | neutral for 100 ms | code |
+### Rear ultrasonic
 
-**Open questions:** Real throttle → speed curve (and how much it changes with the battery)? Real ESC deadband? How long does the reverse entry take on the real ESC? In neutral, does the car coast or brake (drag brake)?
+| Parameter | Used for | Expected | Measured |
+| --- | --- | --- | --- |
+| Position x, y, z | origin of the measurement | ? | |
+| Distance read vs real distance (5–200 cm) | bias and noise: the 2024-25 code stops reversing at 15 cm | ? | |
+| Minimum range | below it: no valid reading | ~3–4 cm (SRF10 datasheet) | |
+| Maximum range | beyond it: `+inf` | ~6 m detection; 11 m listening window by default (SRF10 datasheet) | |
+| Rate | publishing rate | ~14 Hz (Arduino firmware); one SRF10 ranging takes 65 ms by default (SRF10 datasheet) | |
 
-## Robot side notes
+## 3. Behave like the real car
 
-<!-- What the 2024-25 ROS adapter must do to talk to the contract.
-     Not the simulator's job: kept here as a reminder until the adapter has its own docs. -->
+Unlocks: realistic timings and dynamics. The simulation already runs without them.
 
-- **LiDAR:** apply the heading offset, fill the gaps, apply the 180° FOV filter and the timeout, and turn the scan into the 360-value array `get_lidar_data()` returns (0 = invalid).
-- **Camera:** do not rotate the image (the contract image is already upright). Wait for the first image: `extract_info()` crashes on a `None` frame.
-- **Speed encoder:** convert rad/s to m/s (depends on the shaft, slots and wheel radius above).
-- **Rear ultrasonic:** convert m to integer cm, map `NaN` to -1 and `+inf` to the value the real SRF10 returns with no echo.
-- **Steering:** convert degrees to rad and fix the sign so that positive = left.
-- **Throttle:** convert the robot scale `s ∈ [-3, 3]` to `s / 3`.
+| Parameter | Used for | Expected | Measured |
+| --- | --- | --- | --- |
+| Servo delay (command → wheel starts to move) | servo model | ? | |
+| Servo travel time (stop to stop) | servo model | ? | |
+| Acceleration: speed over time from standstill at s = 0.5 and 1.1 (encoder log) | motor model (time constant) | ? | |
+| Top speed with no load: maximum throttle, car on the stand (encoder) | motor model (top of the curve) | ? | |
+| Reverse entry time | ESC model | the ESC needs reverse → neutral → reverse (tutorial 25-26) | |
+| Behaviour at throttle 0: coast or brake? Stopping distance from s = 1.1 | ESC model (drag brake), rolling resistance | ? | |
+| Mass (g), and front / rear split | acceleration, collisions, weight transfer | ? | |
+| Tyre grip on the track floor | sliding in fast turns and collisions | ? | |
+| Encoder slots per revolution | smallest measurable speed (no pulse for 250 ms → 0) | 250 ms timeout (Arduino firmware) | |
+| Ultrasonic beam width | what the sensor sees off-axis | conical, fixed by the transducers (SRF10 datasheet) | |
+
+## 4. Fine fidelity
+
+| Parameter | Used for | Expected | Measured |
+| --- | --- | --- | --- |
+| Camera horizontal field of view | camera model | Module 3: ~66°, Module 3 Wide: ~102° (Raspberry Pi datasheet) | |
+| Camera resolution | camera model | 160×120 (code) | |
+| Camera rate | camera model | ? | |
+| Camera position x, y, z and tilt | camera model | mounted upside down (camera team 24-25) | |
+| Camera images of the walls under the track lighting | colours in the simulated image | ? | |
+| LiDAR distance error and noise (flat wall at 0.5, 1, 2 m) | LiDAR model | C1: ±30 mm (Slamtec datasheet) | |
+| LiDAR on the green and red walls (fault of the yellow car) | LiDAR model | bad detection of green (intro 26-27) | |
+| Full throttle → speed curve, full and low battery | motor model | ? | |
+| Battery voltage during a run | battery model | 8.2 V full, 7.3 V minimum (tutorial 25-26) | |
+| Yaw rate in a constant-radius turn (IMU) | checks the turning model | ? (needs a test firmware reading the IMU) | |
+
+## Open decisions
+
+Not measurable: ask the team or the professor.
+
+- Will the yellow car's A2M12 be replaced by an RPLidar C1 this year? When?
+- Which constant battery voltage should the simulator publish for now?
+- Should the simulator later model the speed loss as the battery discharges?
+- Will a future robot code use the IMU (e.g. for SLAM)? Then the contract needs an `/imu` topic.
+- Simulation engine: the organisers provide a Webots R2025a project with a standard car and the official track elements (CoVAPSy simulator page). Reuse it, or not?
+
+## For the robot adapter
+
+Measured on the car, but used by the robot side, not by the simulator. Move to the adapter's documentation when it exists.
+
+- **What runs on the car:** is the code on the Raspberry Pi the 2024-25 code from GitHub, with local changes? Which firmware is on the Arduino? Which Arduino board?
+- **`config.json`:** servo and ESC PWM values, `TICKS_TO_METER`. The LiDAR heading offset is not needed: the contract scan is already aligned with the car, and the adapter replaces the driver that applied it.
+- **Steering:** does a positive angle in the robot code turn left or right? Are the wheels straight at 0°? Does 1° in the robot code give 1° at the wheel?
+- **LiDAR array:** are indices 60–120 of the robot's array on the left?
+- **SRF10 with nothing in range:** which value reaches the robot? The datasheet says the SRF10 returns **0** (or its maximum) when it hears no echo. With the 2024-25 rule "stop reversing if distance ≤ 15 and ≠ -1", a 0 would stop every reverse at once. The adapter maps `+inf` to the real value, so the simulation reproduces that behaviour.
+- **SRF10 read timing:** the 2024-25 firmware reads the result 20 ms after starting a ranging, but a default SRF10 ranging takes 65 ms, and the sensor does not answer on I2C while ranging. The firmware may then often send -1 (timeout) or a stale value. Check the values on the serial line.
