@@ -1,0 +1,35 @@
+# ENSTA yellow car (Tamiya TT02), CoVAPSy 2026-27.
+# Lengths in metres. Origin: centre of the rear axle, on the ground (CONTRACT.md).
+#
+# No value here is measured on the car yet. Each one says where it comes from:
+#   [tamiya]   TT02 kit data
+#   [official] TT02 model of the official CoVAPSy Webots 2025a simulator
+#   [rules]    CoVAPSy rules: chosen inside the allowed range
+#   [guess]    no source: measure first
+# Once measured, replace the tag with [measured] and the date.
+
+wheelbase: 0.257           # [tamiya] [official] the chassis can also be built at 0.251
+
+body:
+  length: 0.44             # [official] rules: 0.400 to 0.480
+  width: 0.185             # [rules] 0.160 to 0.190 (the official model, 0.195, is too wide)
+  height: 0.146            # [official] ground to roof; rules: 0.115 to 0.190
+  ground_clearance: 0.009  # [rules] less than 0.010 at the rear
+  rear_overhang: 0.10      # [official] rear axle to rear bumper
+
+wheels:
+  radius: 0.033            # [tamiya] 67 mm tyres on some kits (the official model has 0.040)
+  width: 0.026             # [guess] usual 1/10 touring tyre
+  track_front: 0.15        # [official] between the wheel centres
+  track_rear: 0.15         # [official]
+
+# Limits of the virtual front wheel (bicycle model), not of each real wheel.
+steering:
+  max_left: 0.314          # 18 deg, STEERING_LIMIT of the 2024-25 robot code (official: 0.35)
+  max_right: 0.314         # same
+
+lidar:
+  model: a2m12             # uses urdf/components/lidar_<model>.xacro
+  x: 0.21                  # [official]
+  y: 0.0                   # [official]
+  z: 0.119                 # [official] height of the laser plane

@@ -54,10 +54,25 @@ scripts/build.sh      # build the packages (works from the host too)
 
 `scripts/clean.sh` removes the build output (`build/`, `install/`, `log/`).
 
+### See the car model
+
+In RViz, with sliders to turn and steer the wheels:
+
+```bash
+source install/setup.bash
+ros2 launch doublure_description view.launch.py
+```
+
+Each car is one file in
+[`src/doublure_description/config/`](src/doublure_description/config/); choose
+it with `car:=<file name without .yaml>`. After editing a value, launch again:
+no rebuild is needed.
+
 ## Status
 
 Draft. The contract and the first vehicle profile are being written; the
-development environment and the workspace exist, the simulator does not yet.
+development environment, the workspace and the car model exist, the simulation
+does not yet.
 
 ## Context
 

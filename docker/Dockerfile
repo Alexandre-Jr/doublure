@@ -3,7 +3,7 @@ FROM osrf/ros:jazzy-desktop-full
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-jazzy-ros-gz ros-jazzy-xacro \
-      ros-jazzy-joint-state-publisher \
+      ros-jazzy-joint-state-publisher ros-jazzy-joint-state-publisher-gui \
       python3-numpy python3-yaml \
       python3-colcon-common-extensions \
       mesa-utils psmisc procps \

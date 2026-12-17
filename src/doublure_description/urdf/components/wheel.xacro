@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- A wheel turning around its y axis: positive = car moving forward.
+       x, y: wheel centre, relative to the parent. z: height of the centre. -->
+  <xacro:macro name="wheel" params="name parent x y z radius width">
+    <link name="${name}">
+      <visual>
+        <!-- a cylinder stands along z: lay it down along y -->
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${radius}" length="${width}"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${radius}" length="${width}"/></geometry>
+      </collision>
+    </link>
+
+    <joint name="${name}_joint" type="continuous">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- A front wheel: a steering joint (z axis, positive = left), then the wheel.
+       max_left, max_right: limits of the virtual centre wheel (bicycle model).
+       The Ackermann formula gives the limits of this wheel: the inner wheel of
+       a turn steers more than the outer one. -->
+  <xacro:macro name="steered_wheel" params="side wheelbase y radius width max_left max_right">
+    <link name="front_${side}_steering"/>
+
+    <joint name="front_${side}_steering_joint" type="revolute">
+      <parent link="base_link"/>
+      <child link="front_${side}_steering"/>
+      <origin xyz="${wheelbase} ${y} ${radius}" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+      <!-- effort and velocity are required by URDF; the servo is not modelled yet -->
+      <limit lower="${atan(wheelbase * tan(-max_right) / (wheelbase - y * tan(-max_right)))}"
+             upper="${atan(wheelbase * tan(max_left) / (wheelbase - y * tan(max_left)))}"
+             effort="10" velocity="10"/>
+    </joint>
+
+    <xacro:wheel name="front_${side}_wheel" parent="front_${side}_steering"
+                 x="0" y="0" z="0" radius="${radius}" width="${width}"/>
+  </xacro:macro>
+</robot>
