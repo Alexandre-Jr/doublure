@@ -1,5 +1,5 @@
 # ENSTA yellow car (Tamiya TT02), CoVAPSy 2026-27.
-# Lengths in metres. Origin: centre of the rear axle, on the ground (CONTRACT.md).
+# Lengths in metres, masses in kilograms. Origin: centre of the rear axle, on the ground (CONTRACT.md).
 #
 # No value here is measured on the car yet. Each one says where it comes from:
 #   [tamiya]   TT02 kit data
@@ -19,9 +19,18 @@ body:
   hood_height: 0.085       # [guess] ground to hood: just under the LiDAR
   cabin_front: 0.16        # [guess] rear axle to windscreen: just behind the LiDAR (close to the rules drawing)
 
+# The whole car, ready to race, on its wheels: weigh it, then weigh the front
+# wheels alone (rear wheels on a support of the same height).
+# The body gets what is left after the wheels and the LiDAR.
+mass:
+  total: 2.7               # [guess] official model: 2.33 body + 0.2 LiDAR, plus the wheels
+  front_share: 0.5         # [guess] part of the weight on the front wheels
+  center_height: 0.05      # [guess] ground to centre of mass
+
 wheels:
   radius: 0.033            # [tamiya] 67 mm tyres on some kits (the official model has 0.040)
   width: 0.026             # [guess] usual 1/10 touring tyre
+  mass: 0.04               # [guess] one wheel; not worth measuring
   track_front: 0.15        # [official] between the wheel centres
   track_rear: 0.15         # [official]
 

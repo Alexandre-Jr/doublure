@@ -9,6 +9,8 @@
     <xacro:property name="housing_z" value="${spec['laser_below_top'] - size['height']/2}"/>
 
     <link name="laser">
+      <xacro:cylinder_inertial mass="${spec['mass']}" radius="${size['radius']}" length="${size['height']}"
+                               xyz="0 0 ${housing_z}"/>
       <visual>
         <origin xyz="0 0 ${housing_z}" rpy="0 0 0"/>
         <geometry><cylinder radius="${size['radius']}" length="${size['height']}"/></geometry>

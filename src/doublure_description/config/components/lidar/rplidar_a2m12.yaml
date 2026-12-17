@@ -1,4 +1,5 @@
-# Slamtec RPLidar A2M12. Metres and hertz.
+# Slamtec RPLidar A2M12. Metres, kilograms and hertz.
+mass: 0.2                  # kg, official CoVAPSy Webots 2025a simulator
 size: {radius: 0.038, height: 0.04}   # official CoVAPSy Webots 2025a simulator
 laser_below_top: 0.009     # from the top of the housing down to the laser plane, same source
 range_min: 0.2             # datasheet

@@ -11,6 +11,7 @@
   <xacro:property name="camera_cfg" value="${cfg['camera']}"/>
   <xacro:property name="ultrasonic_cfg" value="${cfg['ultrasonic_rear']}"/>
 
+  <xacro:include filename="components/inertia.xacro"/>
   <xacro:include filename="components/wheel.xacro"/>
   <xacro:include filename="components/lidar.xacro"/>
   <xacro:include filename="components/camera.xacro"/>
@@ -33,11 +34,28 @@
     </collision>
   </xacro:macro>
 
+  <!-- Mass and centre of mass of the body, so that the whole car matches the
+       YAML file: car = body + 4 wheels + 2 steering knuckles + LiDAR.
+       The camera and the ultrasonic weigh a few grams: part of the body. -->
+  <xacro:property name="mass" value="${cfg['mass']}"/>
+  <xacro:property name="lidar_spec" value="${xacro.load_yaml('$(find doublure_description)/config/components/lidar/' + lidar_cfg['model'] + '.yaml')}"/>
+  <xacro:property name="lidar_mass" value="${lidar_spec['mass']}"/>
+  <!-- centre of the housing, not the laser plane -->
+  <xacro:property name="lidar_com_z" value="${lidar_cfg['z'] + lidar_spec['laser_below_top'] - lidar_spec['size']['height']/2}"/>
+  <xacro:property name="knuckle_mass" value="0.01"/>
+  <xacro:property name="front_mass" value="${2*wheels['mass'] + 2*knuckle_mass}"/>
+  <xacro:property name="rear_mass" value="${2*wheels['mass']}"/>
+  <xacro:property name="body_mass" value="${mass['total'] - front_mass - rear_mass - lidar_mass}"/>
+  <xacro:property name="body_com_x" value="${(mass['total']*mass['front_share']*cfg['wheelbase'] - front_mass*cfg['wheelbase'] - lidar_mass*lidar_cfg['x']) / body_mass}"/>
+  <xacro:property name="body_com_z" value="${(mass['total']*mass['center_height'] - (front_mass + rear_mass)*wheels['radius'] - lidar_mass*lidar_com_z) / body_mass}"/>
+
   <link name="base_link"/>
 
   <!-- The origin of the chassis is base_link, so the body is placed with the
        lengths of the YAML file. -->
   <link name="chassis">
+    <xacro:box_inertial mass="${body_mass}" x="${body['length']}" y="${body['width']}"
+                        z="${body['height'] - body['ground_clearance']}" xyz="${body_com_x} 0 ${body_com_z}"/>
     <!-- lower body: full length, up to the hood -->
     <xacro:body_box x_min="${-body['rear_overhang']}" x_max="${body['length'] - body['rear_overhang']}"
                     z_min="${body['ground_clearance']}" z_max="${body['hood_height']}"/>
@@ -54,16 +72,18 @@
 
   <xacro:wheel name="rear_left_wheel" parent="base_link"
                x="0" y="${wheels['track_rear']/2}" z="${wheels['radius']}"
-               radius="${wheels['radius']}" width="${wheels['width']}"/>
+               radius="${wheels['radius']}" width="${wheels['width']}" mass="${wheels['mass']}"/>
   <xacro:wheel name="rear_right_wheel" parent="base_link"
                x="0" y="${-wheels['track_rear']/2}" z="${wheels['radius']}"
-               radius="${wheels['radius']}" width="${wheels['width']}"/>
+               radius="${wheels['radius']}" width="${wheels['width']}" mass="${wheels['mass']}"/>
 
   <xacro:steered_wheel side="left" wheelbase="${cfg['wheelbase']}" y="${wheels['track_front']/2}"
                        radius="${wheels['radius']}" width="${wheels['width']}"
+                       mass="${wheels['mass']}" knuckle_mass="${knuckle_mass}"
                        max_left="${steering['max_left']}" max_right="${steering['max_right']}"/>
   <xacro:steered_wheel side="right" wheelbase="${cfg['wheelbase']}" y="${-wheels['track_front']/2}"
                        radius="${wheels['radius']}" width="${wheels['width']}"
+                       mass="${wheels['mass']}" knuckle_mass="${knuckle_mass}"
                        max_left="${steering['max_left']}" max_right="${steering['max_right']}"/>
 
   <xacro:lidar parent="base_link" model="${lidar_cfg['model']}"
