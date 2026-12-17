@@ -42,3 +42,9 @@ camera:
   y: 0.0                   # [guess]
   z: 0.16                  # [guess]
   pitch: 0.0               # [guess] radians, positive = looking down
+
+ultrasonic_rear:           # points backwards
+  model: srf10             # a file in components/ultrasonic/ (final report 23-24)
+  x: -0.10                 # [guess] on the rear bumper
+  y: 0.0                   # [guess]
+  z: 0.06                  # [guess]

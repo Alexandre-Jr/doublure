@@ -26,7 +26,7 @@
 
 ## General conventions
 
-- **Coordinate frames:** Vehicle axes follow REP 103: x forward, y left, z up. The vehicle frame is `base_link` (REP 105), with its origin at the centre of the rear axle, on the ground (z = 0). Sensor frames (`laser`, `camera`, `ultrasonic_rear`) are children of `base_link`. `laser` and `camera` have x forward, like the vehicle. The camera has a second frame, `camera_optical`, child of `camera`: same position, with the image axes of REP 103 (x right, y down, z forward). The simulator publishes their mounting poses on `/tf_static`; the robot side may ignore them.
+- **Coordinate frames:** Vehicle axes follow REP 103: x forward, y left, z up. The vehicle frame is `base_link` (REP 105), with its origin at the centre of the rear axle, on the ground (z = 0). Sensor frames (`laser`, `camera`, `ultrasonic_rear`) are children of `base_link`. `laser` and `camera` have x forward, like the vehicle; `ultrasonic_rear` has x backwards, the direction it measures. The camera has a second frame, `camera_optical`, child of `camera`: same position, with the image axes of REP 103 (x right, y down, z forward). The simulator publishes their mounting poses on `/tf_static`; the robot side may ignore them.
 - **Angles:** rad, counter-clockwise positive seen from above, 0 = vehicle forward.
 - **Units:** SI everywhere (m, s, rad, rad/s, V). Explicit exceptions: throttle (dimensionless) and images (pixels).
 - **Time:** The simulator runs at real-time factor 1.0, because the robot side may rely on the system clock (wall time). `header.stamp` is simulation time. `std_msgs/Float32` has no header: for those topics, the reception time is the measurement time.

@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- An ultrasonic sensor. model: name of a file in config/components/ultrasonic/, without .yaml.
+       Origin of the link: centre of the front face. x points where the sensor
+       measures, as sensor_msgs/Range requires. yaw: 0 = forward, pi = backwards. -->
+  <xacro:macro name="ultrasonic" params="name parent model x y z yaw">
+    <xacro:property name="spec" value="${xacro.load_yaml('$(find doublure_description)/config/components/ultrasonic/' + model + '.yaml')}"/>
+    <xacro:property name="size" value="${spec['size']}"/>
+
+    <link name="${name}">
+      <visual>
+        <origin xyz="${-size['depth']/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${size['depth']} ${size['width']} ${size['height']}"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin xyz="${-size['depth']/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${size['depth']} ${size['width']} ${size['height']}"/></geometry>
+      </collision>
+    </link>
+
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 ${yaw}"/>
+    </joint>
+  </xacro:macro>
+</robot>

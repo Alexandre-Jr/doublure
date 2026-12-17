@@ -1,0 +1,6 @@
+# Devantech SRF10 ultrasonic sensor. Metres and hertz.
+size: {depth: 0.010, width: 0.032, height: 0.015}   # to check in the datasheet
+range_min: 0.04            # datasheet: 0.03 to 0.04
+range_max: 6.0             # datasheet
+rate: 14                   # Arduino firmware 2024-25 (one ranging takes 65 ms by default)
+# beam width: not known yet, needed by the simulated sensor

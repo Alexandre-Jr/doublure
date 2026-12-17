@@ -11,10 +11,12 @@
   <xacro:property name="steering" value="${cfg['steering']}"/>
   <xacro:property name="lidar_cfg" value="${cfg['lidar']}"/>
   <xacro:property name="camera_cfg" value="${cfg['camera']}"/>
+  <xacro:property name="ultrasonic_cfg" value="${cfg['ultrasonic_rear']}"/>
 
   <xacro:include filename="components/wheel.xacro"/>
   <xacro:include filename="components/lidar.xacro"/>
   <xacro:include filename="components/camera.xacro"/>
+  <xacro:include filename="components/ultrasonic.xacro"/>
 
   <!-- the body is see-through, so the parts inside stay visible in RViz -->
   <material name="body_yellow"><color rgba="1.0 0.8 0.0 0.5"/></material>
@@ -57,4 +59,6 @@
   <xacro:camera parent="base_link" model="${camera_cfg['model']}"
                 x="${camera_cfg['x']}" y="${camera_cfg['y']}" z="${camera_cfg['z']}"
                 pitch="${camera_cfg['pitch']}"/>
+  <xacro:ultrasonic name="ultrasonic_rear" parent="base_link" model="${ultrasonic_cfg['model']}"
+                    x="${ultrasonic_cfg['x']}" y="${ultrasonic_cfg['y']}" z="${ultrasonic_cfg['z']}" yaw="${pi}"/>
 </robot>
