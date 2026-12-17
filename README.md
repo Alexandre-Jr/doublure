@@ -14,7 +14,12 @@ simulated car or the real one.
 - [`profiles/`](profiles/): one file per real car, with the hardware data the
   simulator imitates (sensor models, rates, limits, calibrations) and where
   each value comes from.
-- [`src/`](src/): the ROS 2 packages (the repository root is the workspace).
+- [`src/`](src/): the ROS 2 packages (the repository root is the workspace):
+  - [`doublure_description`](src/doublure_description/): the cars (shape, mass,
+    joints, sensor positions), one YAML file per car.
+  - [`doublure_worlds`](src/doublure_worlds/): the Gazebo worlds, without any car.
+  - [`doublure_bringup`](src/doublure_bringup/): the launch files that put a car
+    in a world.
 - [`docker/`](docker/): the development container.
 - [`scripts/`](scripts/): build and clean the workspace.
 
@@ -58,24 +63,37 @@ first build, or after adding a package, open a new terminal or run
 
 `scripts/clean.sh` removes the build output (`build/`, `install/`, `log/`).
 
+### Start the simulation
+
+In Gazebo, a car in a world:
+
+```bash
+ros2 launch doublure_bringup sim.launch.py
+```
+
+| Argument | Chooses | Default |
+| --- | --- | --- |
+| `car:=` | a file of [`doublure_description/config/`](src/doublure_description/config/), without `.yaml` | `ensta_yellow_covapsy2627` |
+| `world:=` | a file of [`doublure_worlds/worlds/`](src/doublure_worlds/worlds/), without `.sdf` | `simple` |
+
+To add a car or a world, add its file and build once. After editing an existing
+file, launch again: no rebuild is needed.
+
 ### See the car model
 
-In RViz, with sliders to turn and steer the wheels:
+In RViz, without simulation, with sliders to turn and steer the wheels. It takes
+the same `car:=` argument:
 
 ```bash
 ros2 launch doublure_description view.launch.py
 ```
 
-Each car is one file in
-[`src/doublure_description/config/`](src/doublure_description/config/); choose
-it with `car:=<file name without .yaml>`. After editing a value, launch again:
-no rebuild is needed.
-
 ## Status
 
-Draft. The contract and the first vehicle profile are being written; the
-development environment, the workspace and the car model exist, the simulation
-does not yet.
+Draft. The car falls, rests on the ground and hits the walls, but it does not
+publish its sensors or obey commands yet: no topic of the contract works. Most
+values of the car are provisional, not measured (see the comments in its YAML
+file).
 
 ## Context
 

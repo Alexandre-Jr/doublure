@@ -1,0 +1,38 @@
+"""Start the simulation: a world in Gazebo, with a car in it."""
+
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
+from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
+from launch_ros.substitutions import FindPackageShare
+
+
+def generate_launch_description():
+    world = PathJoinSubstitution(
+        [FindPackageShare('doublure_worlds'), 'worlds', [LaunchConfiguration('world'), '.sdf']])
+    xacro_file = PathJoinSubstitution(
+        [FindPackageShare('doublure_description'), 'urdf', 'tt02.urdf.xacro'])
+    gz_launch = PathJoinSubstitution(
+        [FindPackageShare('ros_gz_sim'), 'launch', 'gz_sim.launch.py'])
+
+    robot_description = ParameterValue(
+        Command(['xacro ', xacro_file, ' car:=', LaunchConfiguration('car')]),
+        value_type=str)
+
+    return LaunchDescription([
+        DeclareLaunchArgument(
+            'car', default_value='ensta_yellow_covapsy2627',
+            description='Car to simulate: name of a file in config/, without .yaml'),
+        DeclareLaunchArgument(
+            'world', default_value='simple',
+            description='World to load: name of a file in worlds/, without .sdf'),
+        # Gazebo with the world; -r starts the physics at once.
+        IncludeLaunchDescription(gz_launch, launch_arguments={'gz_args': ['-r ', world]}.items()),
+        # Publishes the car model on /robot_description.
+        Node(package='robot_state_publisher', executable='robot_state_publisher',
+             parameters=[{'robot_description': robot_description}]),
+        # Reads /robot_description and creates the car, 5 cm above the ground.
+        Node(package='ros_gz_sim', executable='create',
+             arguments=['-topic', '/robot_description', '-name', 'car', '-z', '0.05']),
+    ])
