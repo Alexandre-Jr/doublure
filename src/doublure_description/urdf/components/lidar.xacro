@@ -27,5 +27,28 @@
       <child link="laser"/>
       <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
     </joint>
+
+    <!-- The simulated sensor, read by Gazebo only. A full turn, from behind on
+         the right to behind on the left: angle 0 = forward, positive = left. -->
+    <gazebo reference="laser">
+      <sensor name="lidar" type="gpu_lidar">
+        <topic>scan</topic>
+        <gz_frame_id>laser</gz_frame_id>
+        <update_rate>${spec['rate']}</update_rate>
+        <lidar>
+          <scan>
+            <horizontal>
+              <samples>${spec['points_per_turn']}</samples>
+              <min_angle>${-pi}</min_angle>
+              <max_angle>${pi}</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>${spec['range_min']}</min>
+            <max>${spec['range_max']}</max>
+          </range>
+        </lidar>
+      </sensor>
+    </gazebo>
   </xacro:macro>
 </robot>

@@ -98,9 +98,9 @@ ros2 launch doublure_description view.launch.py
 ## Status
 
 Draft. The car stands in the world, with gravity and contact with the ground,
-but it has no sensors and obeys no command yet: of the contract, only
-`/tf_static` (the sensor positions) is published. Most values of the car are
-provisional, not measured (see the comments in its YAML file).
+but it obeys no command yet. Of the contract, only `/scan` (an ideal LiDAR,
+without noise) and `/tf_static` (the sensor positions) are published. Most values
+of the car are provisional, not measured (see the comments in its YAML file).
 
 ## Context
 

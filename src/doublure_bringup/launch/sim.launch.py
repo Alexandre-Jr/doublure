@@ -15,6 +15,8 @@ def generate_launch_description():
         [FindPackageShare('doublure_description'), 'urdf', 'tt02.urdf.xacro'])
     gz_launch = PathJoinSubstitution(
         [FindPackageShare('ros_gz_sim'), 'launch', 'gz_sim.launch.py'])
+    bridge_file = PathJoinSubstitution(
+        [FindPackageShare('doublure_bringup'), 'config', 'bridge.yaml'])
 
     robot_description = ParameterValue(
         Command(['xacro ', xacro_file, ' car:=', LaunchConfiguration('car')]),
@@ -35,4 +37,7 @@ def generate_launch_description():
         # Reads /robot_description and creates the car, 5 cm above the ground.
         Node(package='ros_gz_sim', executable='create',
              arguments=['-topic', '/robot_description', '-name', 'car', '-z', '0.05']),
+        # Copies the topics listed in bridge.yaml between Gazebo and ROS.
+        Node(package='ros_gz_bridge', executable='parameter_bridge',
+             parameters=[{'config_file': bridge_file}]),
     ])
