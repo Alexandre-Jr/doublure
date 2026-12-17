@@ -4,5 +4,6 @@ size: {radius: 0.038, height: 0.04}   # official CoVAPSy Webots 2025a simulator
 laser_below_top: 0.009     # from the top of the housing down to the laser plane, same source
 range_min: 0.2             # datasheet
 range_max: 12.0            # datasheet
+field_of_view: 6.283185   # rad, a full turn, datasheet
 points_per_turn: 1600      # datasheet: 16000 samples/s at 10 Hz
 rate: 10                   # datasheet: 5 to 15 Hz, 10 typical

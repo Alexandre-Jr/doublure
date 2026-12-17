@@ -25,14 +25,23 @@
     </joint>
   </xacro:macro>
 
+  <!-- Simulation choices, not parts of the car. -->
+  <xacro:property name="knuckle_size" value="0.03"/>
+  <!-- How hard the steering controller corrects: speed = gain x angle still to
+       turn, up to max_speed. High enough to reach the angle in a few steps. -->
+  <xacro:property name="servo_p_gain" value="20"/>
+
   <!-- A front wheel: a steering joint (z axis, positive = left), then the wheel.
        max_left, max_right: limits of the virtual centre wheel (bicycle model).
        The Ackermann formula gives the limits of this wheel: the inner wheel of
-       a turn steers more than the outer one. -->
-  <xacro:macro name="steered_wheel" params="side wheelbase y radius width mass knuckle_mass max_left max_right">
-    <!-- no shape, but Gazebo drops a moving link without mass -->
+       a turn steers more than the outer one.
+       max_speed, max_torque: of the servo, at the wheel. -->
+  <xacro:macro name="steered_wheel"
+               params="side wheelbase y radius width mass knuckle_mass max_left max_right max_speed max_torque">
+    <!-- No shape, but Gazebo drops a moving link without mass. The size only
+         gives a sensible inertia to that small mass. -->
     <link name="front_${side}_steering">
-      <xacro:box_inertial mass="${knuckle_mass}" x="0.03" y="0.03" z="0.03"/>
+      <xacro:box_inertial mass="${knuckle_mass}" x="${knuckle_size}" y="${knuckle_size}" z="${knuckle_size}"/>
     </link>
 
     <joint name="front_${side}_steering_joint" type="revolute">
@@ -40,13 +49,26 @@
       <child link="front_${side}_steering"/>
       <origin xyz="${wheelbase} ${y} ${radius}" rpy="0 0 0"/>
       <axis xyz="0 0 1"/>
-      <!-- effort and velocity are required by URDF; the servo is not modelled yet -->
       <limit lower="${atan(wheelbase * tan(-max_right) / (wheelbase - y * tan(-max_right)))}"
              upper="${atan(wheelbase * tan(max_left) / (wheelbase - y * tan(max_left)))}"
-             effort="10" velocity="10"/>
+             effort="${max_torque}" velocity="${max_speed}"/>
     </joint>
 
     <xacro:wheel name="front_${side}_wheel" parent="front_${side}_steering"
                  x="0" y="0" z="0" radius="${radius}" width="${width}" mass="${mass}"/>
+
+    <!-- Turns this wheel to the angle received on the topic, like a servo.
+         Internal topic (sim/), not part of the contract: see bridge.yaml. -->
+    <gazebo>
+      <plugin filename="gz-sim-joint-position-controller-system"
+              name="gz::sim::systems::JointPositionController">
+        <joint_name>front_${side}_steering_joint</joint_name>
+        <topic>sim/steering/${side}</topic>
+        <use_velocity_commands>true</use_velocity_commands>
+        <p_gain>${servo_p_gain}</p_gain>
+        <cmd_max>${max_speed}</cmd_max>
+        <cmd_min>${-max_speed}</cmd_min>
+      </plugin>
+    </gazebo>
   </xacro:macro>
 </robot>

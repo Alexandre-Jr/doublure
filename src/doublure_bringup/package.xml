@@ -12,6 +12,7 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <exec_depend>doublure_actuators</exec_depend>
   <exec_depend>doublure_description</exec_depend>
   <exec_depend>doublure_worlds</exec_depend>
   <exec_depend>launch</exec_depend>

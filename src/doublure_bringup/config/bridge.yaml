@@ -1,6 +1,18 @@
-# Topics copied between Gazebo and ROS. ROS names and types: CONTRACT.md.
+# The only place where ROS and Gazebo are wired: each item copies one topic.
+# Contract topics (names and types in CONTRACT.md) and internal topics (sim/:
+# used by the simulator only, may change at any time).
 - ros_topic_name: /scan
   gz_topic_name: /scan
   ros_type_name: sensor_msgs/msg/LaserScan
   gz_type_name: gz.msgs.LaserScan
   direction: GZ_TO_ROS
+- ros_topic_name: /sim/steering/left
+  gz_topic_name: /sim/steering/left
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /sim/steering/right
+  gz_topic_name: /sim/steering/right
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ

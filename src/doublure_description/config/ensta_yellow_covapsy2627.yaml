@@ -38,6 +38,8 @@ wheels:
 steering:
   max_left: 0.314          # 18 deg, STEERING_LIMIT of the 2024-25 robot code (official: 0.35)
   max_right: 0.314         # same
+  max_speed: 5.0           # [guess] rad/s, fastest turn of the wheels (servo)
+  max_torque: 0.5          # [guess] N m, strongest push of the servo on a wheel
 
 lidar:
   model: rplidar_a2m12     # a file in components/lidar/

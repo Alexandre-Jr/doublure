@@ -42,6 +42,8 @@
   <xacro:property name="lidar_mass" value="${lidar_spec['mass']}"/>
   <!-- centre of the housing, not the laser plane -->
   <xacro:property name="lidar_com_z" value="${lidar_cfg['z'] + lidar_spec['laser_below_top'] - lidar_spec['size']['height']/2}"/>
+  <!-- Simulation choice, not a part of the car: Gazebo needs a mass on the
+       links that only carry the steering joint. Small, to change nothing. -->
   <xacro:property name="knuckle_mass" value="0.01"/>
   <xacro:property name="front_mass" value="${2*wheels['mass'] + 2*knuckle_mass}"/>
   <xacro:property name="rear_mass" value="${2*wheels['mass']}"/>
@@ -80,11 +82,13 @@
   <xacro:steered_wheel side="left" wheelbase="${cfg['wheelbase']}" y="${wheels['track_front']/2}"
                        radius="${wheels['radius']}" width="${wheels['width']}"
                        mass="${wheels['mass']}" knuckle_mass="${knuckle_mass}"
-                       max_left="${steering['max_left']}" max_right="${steering['max_right']}"/>
+                       max_left="${steering['max_left']}" max_right="${steering['max_right']}"
+                       max_speed="${steering['max_speed']}" max_torque="${steering['max_torque']}"/>
   <xacro:steered_wheel side="right" wheelbase="${cfg['wheelbase']}" y="${-wheels['track_front']/2}"
                        radius="${wheels['radius']}" width="${wheels['width']}"
                        mass="${wheels['mass']}" knuckle_mass="${knuckle_mass}"
-                       max_left="${steering['max_left']}" max_right="${steering['max_right']}"/>
+                       max_left="${steering['max_left']}" max_right="${steering['max_right']}"
+                       max_speed="${steering['max_speed']}" max_torque="${steering['max_torque']}"/>
 
   <xacro:lidar parent="base_link" model="${lidar_cfg['model']}"
                x="${lidar_cfg['x']}" y="${lidar_cfg['y']}" z="${lidar_cfg['z']}"/>

@@ -17,6 +17,9 @@ def generate_launch_description():
         [FindPackageShare('ros_gz_sim'), 'launch', 'gz_sim.launch.py'])
     bridge_file = PathJoinSubstitution(
         [FindPackageShare('doublure_bringup'), 'config', 'bridge.yaml'])
+    car_file = PathJoinSubstitution(
+        [FindPackageShare('doublure_description'), 'config',
+         [LaunchConfiguration('car'), '.yaml']])
 
     robot_description = ParameterValue(
         Command(['xacro ', xacro_file, ' car:=', LaunchConfiguration('car')]),
@@ -40,4 +43,7 @@ def generate_launch_description():
         # Copies the topics listed in bridge.yaml between Gazebo and ROS.
         Node(package='ros_gz_bridge', executable='parameter_bridge',
              parameters=[{'config_file': bridge_file}]),
+        # Splits /cmd/steering_angle between the two front wheels.
+        Node(package='doublure_actuators', executable='steering',
+             parameters=[{'car_file': car_file}]),
     ])

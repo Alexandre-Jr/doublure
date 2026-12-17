@@ -18,6 +18,8 @@ simulated car or the real one.
   - [`doublure_description`](src/doublure_description/): the cars (shape, mass,
     joints, sensor positions), one YAML file per car.
   - [`doublure_worlds`](src/doublure_worlds/): the Gazebo worlds, without any car.
+  - [`doublure_actuators`](src/doublure_actuators/): turns the commands of the
+    robot into commands of the simulated car.
   - [`doublure_bringup`](src/doublure_bringup/): the launch files that put a car
     in a world.
 - [`docker/`](docker/): the development container.
@@ -98,8 +100,8 @@ ros2 launch doublure_description view.launch.py
 ## Status
 
 Draft. The car stands in the world, with gravity and contact with the ground,
-but it obeys no command yet. Of the contract, only `/scan` (an ideal LiDAR,
-without noise) and `/tf_static` (the sensor positions) are published. Most values
+but it does not drive yet. Of the contract, `/scan` (an ideal LiDAR, without
+noise), `/tf_static` (the sensor positions) and `/cmd/steering_angle` work. Most values
 of the car are provisional, not measured (see the comments in its YAML file).
 
 ## Context

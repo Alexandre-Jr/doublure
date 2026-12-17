@@ -28,8 +28,8 @@
       <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
     </joint>
 
-    <!-- The simulated sensor, read by Gazebo only. A full turn, from behind on
-         the right to behind on the left: angle 0 = forward, positive = left. -->
+    <!-- The simulated sensor, read by Gazebo only. Centred on the front:
+         angle 0 = forward, positive = left (CONTRACT.md). -->
     <gazebo reference="laser">
       <sensor name="lidar" type="gpu_lidar">
         <topic>scan</topic>
@@ -39,8 +39,8 @@
           <scan>
             <horizontal>
               <samples>${spec['points_per_turn']}</samples>
-              <min_angle>${-pi}</min_angle>
-              <max_angle>${pi}</max_angle>
+              <min_angle>${-spec['field_of_view']/2}</min_angle>
+              <max_angle>${spec['field_of_view']/2}</max_angle>
             </horizontal>
           </scan>
           <range>
