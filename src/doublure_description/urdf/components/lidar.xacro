@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- A 2D LiDAR. model: name of a file in config/components/lidar/, without .yaml.
+       Origin of the link "laser": centre of the laser plane, x forward (CONTRACT.md). -->
+  <xacro:macro name="lidar" params="parent model x y z">
+    <xacro:property name="spec" value="${xacro.load_yaml('$(find doublure_description)/config/components/lidar/' + model + '.yaml')}"/>
+    <xacro:property name="size" value="${spec['size']}"/>
+    <!-- centre of the housing, seen from the laser plane -->
+    <xacro:property name="housing_z" value="${spec['laser_below_top'] - size['height']/2}"/>
+
+    <link name="laser">
+      <visual>
+        <origin xyz="0 0 ${housing_z}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${size['radius']}" length="${size['height']}"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${housing_z}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${size['radius']}" length="${size['height']}"/></geometry>
+      </collision>
+    </link>
+
+    <joint name="laser_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="laser"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+</robot>

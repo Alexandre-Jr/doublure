@@ -1,0 +1,3 @@
+# Raspberry Pi Camera Module 3 (standard lens). Metres and radians.
+size: {depth: 0.0115, width: 0.025, height: 0.024}   # to check in the datasheet
+hfov: 1.152                # 66 deg horizontal (75 deg diagonal), datasheet

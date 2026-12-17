@@ -29,7 +29,16 @@ steering:
   max_right: 0.314         # same
 
 lidar:
-  model: a2m12             # uses urdf/components/lidar_<model>.xacro
+  model: rplidar_a2m12     # a file in components/lidar/
   x: 0.21                  # [official]
   y: 0.0                   # [official]
   z: 0.119                 # [official] height of the laser plane
+
+camera:
+  # a file in components/camera/: rpi_module3 or rpi_module3_wide
+  model: rpi_module3       # camera team report 24-25: had the 75 deg lens, asked for the wide one
+  # position of the centre of the lens
+  x: 0.15                  # [guess] on the roof, behind the LiDAR
+  y: 0.0                   # [guess]
+  z: 0.16                  # [guess]
+  pitch: 0.0               # [guess] radians, positive = looking down

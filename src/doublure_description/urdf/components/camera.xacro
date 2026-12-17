@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- A camera. model: name of a file in config/components/camera/, without .yaml.
+       One camera, two frames at the centre of the lens (REP 103):
+         camera          x forward, y left, z up: how the camera is mounted
+         camera_optical  x right, y down, z forward: frame_id of the images
+       pitch: positive = looking down. The real camera is mounted upside down,
+       but the contract image is upright, so these frames are upright too. -->
+  <xacro:macro name="camera" params="parent model x y z pitch">
+    <xacro:property name="spec" value="${xacro.load_yaml('$(find doublure_description)/config/components/camera/' + model + '.yaml')}"/>
+    <xacro:property name="size" value="${spec['size']}"/>
+
+    <link name="camera">
+      <visual>
+        <origin xyz="${-size['depth']/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${size['depth']} ${size['width']} ${size['height']}"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin xyz="${-size['depth']/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${size['depth']} ${size['width']} ${size['height']}"/></geometry>
+      </collision>
+    </link>
+
+    <joint name="camera_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="camera"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 ${pitch} 0"/>
+    </joint>
+
+    <link name="camera_optical"/>
+
+    <!-- same place, only the axes turn -->
+    <joint name="camera_optical_joint" type="fixed">
+      <parent link="camera"/>
+      <child link="camera_optical"/>
+      <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+    </joint>
+  </xacro:macro>
+</robot>

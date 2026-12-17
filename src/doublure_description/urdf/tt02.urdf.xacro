@@ -10,9 +10,11 @@
   <xacro:property name="wheels" value="${cfg['wheels']}"/>
   <xacro:property name="steering" value="${cfg['steering']}"/>
   <xacro:property name="lidar_cfg" value="${cfg['lidar']}"/>
+  <xacro:property name="camera_cfg" value="${cfg['camera']}"/>
 
   <xacro:include filename="components/wheel.xacro"/>
-  <xacro:include filename="components/lidar_${lidar_cfg['model']}.xacro"/>
+  <xacro:include filename="components/lidar.xacro"/>
+  <xacro:include filename="components/camera.xacro"/>
 
   <!-- the body is see-through, so the parts inside stay visible in RViz -->
   <material name="body_yellow"><color rgba="1.0 0.8 0.0 0.5"/></material>
@@ -50,5 +52,9 @@
                        radius="${wheels['radius']}" width="${wheels['width']}"
                        max_left="${steering['max_left']}" max_right="${steering['max_right']}"/>
 
-  <xacro:lidar parent="base_link" x="${lidar_cfg['x']}" y="${lidar_cfg['y']}" z="${lidar_cfg['z']}"/>
+  <xacro:lidar parent="base_link" model="${lidar_cfg['model']}"
+               x="${lidar_cfg['x']}" y="${lidar_cfg['y']}" z="${lidar_cfg['z']}"/>
+  <xacro:camera parent="base_link" model="${camera_cfg['model']}"
+                x="${camera_cfg['x']}" y="${camera_cfg['y']}" z="${camera_cfg['z']}"
+                pitch="${camera_cfg['pitch']}"/>
 </robot>
