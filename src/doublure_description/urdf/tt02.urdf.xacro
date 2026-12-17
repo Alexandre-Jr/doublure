@@ -4,8 +4,6 @@
   <xacro:property name="config_file" value="$(find doublure_description)/config/$(arg car).yaml"/>
   <xacro:property name="cfg" value="${xacro.load_yaml(config_file)}"/>
   <xacro:property name="body" value="${cfg['body']}"/>
-  <!-- body height is measured from the ground, so the box is shorter -->
-  <xacro:property name="box_height" value="${body['height'] - body['ground_clearance']}"/>
 
   <xacro:property name="wheels" value="${cfg['wheels']}"/>
   <xacro:property name="steering" value="${cfg['steering']}"/>
@@ -22,22 +20,36 @@
   <material name="body_yellow"><color rgba="1.0 0.8 0.0 0.5"/></material>
   <material name="black"><color rgba="0.1 0.1 0.1 1.0"/></material>
 
-  <link name="base_link"/>
-
-  <link name="chassis">
+  <!-- One box of the body, as wide as the car, between two x and two z. -->
+  <xacro:macro name="body_box" params="x_min x_max z_min z_max">
     <visual>
-      <geometry><box size="${body['length']} ${body['width']} ${box_height}"/></geometry>
+      <origin xyz="${(x_min + x_max)/2} 0 ${(z_min + z_max)/2}" rpy="0 0 0"/>
+      <geometry><box size="${x_max - x_min} ${body['width']} ${z_max - z_min}"/></geometry>
       <material name="body_yellow"/>
     </visual>
     <collision>
-      <geometry><box size="${body['length']} ${body['width']} ${box_height}"/></geometry>
+      <origin xyz="${(x_min + x_max)/2} 0 ${(z_min + z_max)/2}" rpy="0 0 0"/>
+      <geometry><box size="${x_max - x_min} ${body['width']} ${z_max - z_min}"/></geometry>
     </collision>
+  </xacro:macro>
+
+  <link name="base_link"/>
+
+  <!-- The origin of the chassis is base_link, so the body is placed with the
+       lengths of the YAML file. -->
+  <link name="chassis">
+    <!-- lower body: full length, up to the hood -->
+    <xacro:body_box x_min="${-body['rear_overhang']}" x_max="${body['length'] - body['rear_overhang']}"
+                    z_min="${body['ground_clearance']}" z_max="${body['hood_height']}"/>
+    <!-- cabin: from the rear bumper to the windscreen, up to the roof -->
+    <xacro:body_box x_min="${-body['rear_overhang']}" x_max="${body['cabin_front']}"
+                    z_min="${body['hood_height']}" z_max="${body['height']}"/>
   </link>
 
   <joint name="chassis_joint" type="fixed">
     <parent link="base_link"/>
     <child link="chassis"/>
-    <origin xyz="${body['length']/2 - body['rear_overhang']} 0 ${body['ground_clearance'] + box_height/2}" rpy="0 0 0"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
   </joint>
 
   <xacro:wheel name="rear_left_wheel" parent="base_link"

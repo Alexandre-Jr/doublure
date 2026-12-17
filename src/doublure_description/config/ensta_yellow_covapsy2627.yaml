@@ -16,6 +16,8 @@ body:
   height: 0.146            # [official] ground to roof; rules: 0.115 to 0.190
   ground_clearance: 0.009  # [rules] less than 0.010 at the rear
   rear_overhang: 0.10      # [official] rear axle to rear bumper
+  hood_height: 0.085       # [guess] ground to hood: just under the LiDAR
+  cabin_front: 0.16        # [guess] rear axle to windscreen: just behind the LiDAR (close to the rules drawing)
 
 wheels:
   radius: 0.033            # [tamiya] 67 mm tyres on some kits (the official model has 0.040)
