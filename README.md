@@ -32,6 +32,10 @@ docker/run.sh         # open a terminal in the container; run it again for more 
 scripts/build.sh      # build the packages (works from the host too)
 ```
 
+Every new terminal in the container loads the workspace by itself. After the
+first build, or after adding a package, open a new terminal or run
+`source install/setup.bash`.
+
 ### Without Docker (Ubuntu 24.04)
 
 1. Install ROS 2 Jazzy, `ros-jazzy-desktop` and `ros-dev-tools`, following the
@@ -59,7 +63,6 @@ scripts/build.sh      # build the packages (works from the host too)
 In RViz, with sliders to turn and steer the wheels:
 
 ```bash
-source install/setup.bash
 ros2 launch doublure_description view.launch.py
 ```
 
