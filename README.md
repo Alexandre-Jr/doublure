@@ -61,6 +61,13 @@ first build, or after adding a package, open a new terminal or run
    source install/setup.bash
    ```
 
+   In every new terminal, load both ROS 2 and the workspace again:
+
+   ```bash
+   source /opt/ros/jazzy/setup.bash
+   source install/setup.bash
+   ```
+
 `scripts/clean.sh` removes the build output (`build/`, `install/`, `log/`).
 
 ### Start the simulation
@@ -90,10 +97,10 @@ ros2 launch doublure_description view.launch.py
 
 ## Status
 
-Draft. The car falls, rests on the ground and hits the walls, but it does not
-publish its sensors or obey commands yet: no topic of the contract works. Most
-values of the car are provisional, not measured (see the comments in its YAML
-file).
+Draft. The car stands in the world, with gravity and contact with the ground,
+but it has no sensors and obeys no command yet: of the contract, only
+`/tf_static` (the sensor positions) is published. Most values of the car are
+provisional, not measured (see the comments in its YAML file).
 
 ## Context
 
