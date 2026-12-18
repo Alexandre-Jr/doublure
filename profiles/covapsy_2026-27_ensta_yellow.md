@@ -100,8 +100,8 @@ Contract throttle = robot `s / 3` (2024-25 code drives at s = 0.5–1.1, reverse
 
 | Parameter | Used for | Expected | Measured |
 | --- | --- | --- | --- |
-| Shaft it is mounted on | which rotation to publish | motor shaft (final report 23-24) **or** a wheel (hardware overview 24-25) | |
-| Gear ratio motor → wheel (if on the motor) | shaft speed from wheel speed | 8.27 : 1 with the stock TT02 pinion; 7.28–11.38 with other pinions (Tamiya) | |
+| Shaft it is mounted on | which rotation to publish | a drilled gear of the drivetrain, next to the motor (CoVAPSy kit items 15, 23, 24; final report 23-24: "roue dentée située sur l'axe du moteur"); the hardware overview 24-25 says a wheel | |
+| Gear ratio drilled gear → wheel | shaft speed from wheel speed | less than motor → wheel (8.27 : 1 with the stock TT02 pinion); pulses per wheel turn = holes × ratio, ~44 from `TICKS_TO_METER` = 213 | |
 | Rate | publishing rate | ~14 Hz (Arduino firmware) | |
 
 ### Rear ultrasonic

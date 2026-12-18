@@ -5,13 +5,15 @@
   <version>0.0.0</version>
   <description>
     Turns the commands of the robot into commands of the simulated car: the
-    steering angle becomes the angle of each front wheel (Ackermann).
+    steering angle becomes the angle of each front wheel (Ackermann), the
+    throttle a torque on each wheel (ESC and motor).
   </description>
   <maintainer email="158350079+Alexandre-Jr@users.noreply.github.com">Alexandre Minoru Ishi Junior</maintainer>
   <license>Apache-2.0</license>
 
   <exec_depend>python3-yaml</exec_depend>
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>
 
   <test_depend>ament_flake8</test_depend>

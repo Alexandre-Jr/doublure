@@ -52,6 +52,16 @@ drive:
   top_speed: 8.0           # [guess] m/s, throttle 1, no load: measure on the stand (stock TT02 with a 540)
   deadband: 0.05           # [guess] the ESC ignores smaller throttles: find the smallest one that moves the car
 
+# Optical speed encoder: one fork sensor reads the holes of a drilled gear of the
+# drivetrain (CoVAPSy kit items 15, 23, 24; final report 23-24), so it turns with
+# the mean of the wheels. Turn a wheel once by hand and count the pulses
+# (= slots x gear_ratio; TICKS_TO_METER = 213 of the 2024-25 code gives ~44).
+encoder:
+  gear_ratio: 8.27         # [guess] gear turns per wheel turn: 8.27 is the motor's, the drilled gear turns slower
+  slots: 20                # [guess] holes in the drilled gear: count them
+  timeout: 0.25            # s, no pulse for this long reads 0 (Arduino firmware)
+  rate: 14.0               # Hz, publishing rate (Arduino firmware)
+
 lidar:
   model: rplidar_a2m12     # a file in components/lidar/
   x: 0.21                  # [official]

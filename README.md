@@ -20,6 +20,8 @@ simulated car or the real one.
   - [`doublure_worlds`](src/doublure_worlds/): the Gazebo worlds, without any car.
   - [`doublure_actuators`](src/doublure_actuators/): turns the commands of the
     robot into commands of the simulated car.
+  - [`doublure_sensors`](src/doublure_sensors/): the sensors Gazebo does not
+    simulate, computed from the state of the simulated car.
   - [`doublure_bringup`](src/doublure_bringup/): the launch files that put a car
     in a world.
 - [`docker/`](docker/): the development container.
