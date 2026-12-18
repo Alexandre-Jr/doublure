@@ -9,10 +9,12 @@ import yaml
 WHEELS = ['front_left', 'front_right', 'rear_left', 'rear_right']
 
 
-def drive_force(throttle, speed, max_force, top_speed, can_reverse):
+def drive_force(throttle, speed, max_force, top_speed, can_reverse, neutral_brake):
     """Force of the whole car. The ESC never pushes against the throttle."""
     force = max_force * (throttle - speed / top_speed)
-    if throttle >= 0:
+    if throttle == 0:
+        return neutral_brake * force  # the motor, turned by the wheels, holds them back
+    if throttle > 0:
         return max(force, 0)
     if not can_reverse and speed <= 0:
         return 0  # not in reverse yet: it can brake, not push backwards
@@ -33,6 +35,7 @@ class Throttle(Node):
         self.throttle = 0.0  # CONTRACT.md: 0 before the first command
         self.deadband = car['drive']['deadband']
         self.reverse_delay = car['drive']['reverse_delay']
+        self.neutral_brake = car['drive']['neutral_brake']
         self.negative_since = None  # s, simulation time of the first negative throttle
 
         self.wheels = {
@@ -61,7 +64,8 @@ class Throttle(Node):
         spins = [message.velocity[message.name.index(f'{wheel}_wheel_joint')]
                  for wheel in WHEELS]
         speed = sum(spins) / len(spins) * self.radius
-        force = drive_force(self.throttle, speed, self.max_force, self.top_speed, can_reverse)
+        force = drive_force(self.throttle, speed, self.max_force, self.top_speed,
+                            can_reverse, self.neutral_brake)
         torque = force * self.radius / 4
         for publisher in self.wheels.values():
             publisher.publish(Float64(data=torque))
