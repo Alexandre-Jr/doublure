@@ -1,0 +1,23 @@
+# A stadium: two straights and two half turns. Wide and gentle, to start with.
+# Read by the track generator and by sim.launch.py (start). Metres and degrees.
+# The centre line starts at the origin, facing +x.
+#
+# Checks for any track:
+#   CoVAPSy rules: width > 0.7; inner wall radius (radius - width/2) >= 0.4
+#   the car: radius well above its smallest turn, wheelbase / tan(max steering)
+#            = 0.257 / tan(0.314) = 0.79 m for the yellow car
+
+# Where the car is created (its rear axle) and where it faces: x, y in m, yaw in
+# degrees. Optional: without it, the start of the centre line.
+start: {x: 0.0, y: 0.0, yaw: 0}
+
+width: 0.8                      # between the walls
+wall: {height: 0.2, thickness: 0.02}   # CoVAPSy rules: 200 mm high
+
+segments:                       # along the centre line; arc > 0 turns left
+  - straight: 2.0
+  - arc: 180
+    radius: 1.0                 # inner wall 0.6, outer wall 1.4
+  - straight: 2.0               # as long as the first one, so the track closes
+  - arc: 180
+    radius: 1.0

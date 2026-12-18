@@ -1,11 +1,38 @@
 """Start the simulation: a world in Gazebo, with a car in it."""
 
+from math import radians
+import os
+
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
+import yaml
+
+
+def create_car(context):
+    """
+    Create the car at the start of the track: its start field, or the origin.
+
+    A function, not a plain Node: it needs the value of world:= to find the
+    track file, and that value is only known when the launch runs.
+    """
+    world = LaunchConfiguration('world').perform(context)
+    track_file = os.path.join(
+        get_package_share_directory('doublure_worlds'), 'tracks', world + '.yaml')
+    start = {}
+    if os.path.exists(track_file):  # a generated track; simple.sdf has none
+        with open(track_file) as file:
+            start = yaml.safe_load(file).get('start', {})
+    x, y = start.get('x', 0.0), start.get('y', 0.0)
+    yaw = radians(start.get('yaw', 0.0))
+    # Reads /robot_description and creates the car, 5 cm above the ground.
+    return [Node(package='ros_gz_sim', executable='create',
+                 arguments=['-topic', '/robot_description', '-name', 'car',
+                            '-x', str(x), '-y', str(y), '-z', '0.05', '-Y', str(yaw)])]
 
 
 def generate_launch_description():
@@ -37,9 +64,7 @@ def generate_launch_description():
         # Publishes the car model on /robot_description.
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[{'robot_description': robot_description}]),
-        # Reads /robot_description and creates the car, 5 cm above the ground.
-        Node(package='ros_gz_sim', executable='create',
-             arguments=['-topic', '/robot_description', '-name', 'car', '-z', '0.05']),
+        OpaqueFunction(function=create_car),
         # Copies the topics listed in bridge.yaml between Gazebo and ROS.
         Node(package='ros_gz_bridge', executable='parameter_bridge',
              parameters=[{'config_file': bridge_file}]),

@@ -5,12 +5,15 @@
   <version>0.0.0</version>
   <description>
     Gazebo worlds for the simulated CoVAPSy cars: ground, light, walls and
-    race tracks. Contains no car: any car can run in any world.
+    race tracks. Contains no car: any car can run in any world. The tracks are
+    described in tracks/*.yaml; the build turns each one into a world.
   </description>
   <maintainer email="158350079+Alexandre-Jr@users.noreply.github.com">Alexandre Minoru Ishi Junior</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>python3</buildtool_depend>
+  <buildtool_depend>python3-yaml</buildtool_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

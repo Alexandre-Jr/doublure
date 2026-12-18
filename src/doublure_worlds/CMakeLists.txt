@@ -21,4 +21,26 @@ endif()
 
 install(DIRECTORY worlds DESTINATION share/${PROJECT_NAME})
 
+# Generated worlds: one per track file, tracks/<name>.yaml -> worlds/<name>.sdf.
+# A track that breaks the rules or does not close stops the build.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+file(GLOB track_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tracks/*.yaml)
+set(generator ${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_track.py)
+set(generated_worlds)
+foreach(track_file ${track_files})
+  get_filename_component(name ${track_file} NAME_WE)
+  set(world ${CMAKE_CURRENT_BINARY_DIR}/worlds/${name}.sdf)
+  add_custom_command(
+    OUTPUT ${world}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/worlds
+    COMMAND ${Python3_EXECUTABLE} ${generator} ${track_file} --world ${world}
+    DEPENDS ${track_file} ${generator}
+    COMMENT "Generating world ${name} from tracks/${name}.yaml")
+  list(APPEND generated_worlds ${world})
+endforeach()
+add_custom_target(generated_worlds ALL DEPENDS ${generated_worlds})
+install(FILES ${generated_worlds} DESTINATION share/${PROJECT_NAME}/worlds)
+# The track files too: sim.launch.py reads their start.
+install(FILES ${track_files} DESTINATION share/${PROJECT_NAME}/tracks)
+
 ament_package()
