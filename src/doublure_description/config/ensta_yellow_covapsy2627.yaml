@@ -76,6 +76,10 @@ camera:
   y: 0.0                   # [guess]
   z: 0.16                  # [guess]
   pitch: 0.0               # [guess] radians, positive = looking down
+  # the images the robot code asks for, not the sensor maximum
+  width: 160               # pixels, 2024-25 code (interface_camera.py)
+  height: 120              # pixels, same
+  rate: 30                 # [guess] Hz, picamera2 preview default: measure on the car
 
 ultrasonic_rear:           # points backwards
   model: srf10             # a file in components/ultrasonic/ (final report 23-24)

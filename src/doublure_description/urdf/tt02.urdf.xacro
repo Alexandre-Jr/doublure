@@ -97,7 +97,8 @@
                x="${lidar_cfg['x']}" y="${lidar_cfg['y']}" z="${lidar_cfg['z']}"/>
   <xacro:camera parent="base_link" model="${camera_cfg['model']}"
                 x="${camera_cfg['x']}" y="${camera_cfg['y']}" z="${camera_cfg['z']}"
-                pitch="${camera_cfg['pitch']}"/>
+                pitch="${camera_cfg['pitch']}" width="${camera_cfg['width']}"
+                height="${camera_cfg['height']}" rate="${camera_cfg['rate']}"/>
   <xacro:ultrasonic name="ultrasonic_rear" parent="base_link" model="${ultrasonic_cfg['model']}"
                     x="${ultrasonic_cfg['x']}" y="${ultrasonic_cfg['y']}" z="${ultrasonic_cfg['z']}" yaw="${pi}"/>
 

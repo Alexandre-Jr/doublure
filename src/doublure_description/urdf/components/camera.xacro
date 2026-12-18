@@ -5,8 +5,9 @@
          camera          x forward, y left, z up: how the camera is mounted
          camera_optical  x right, y down, z forward: frame_id of the images
        pitch: positive = looking down. The real camera is mounted upside down,
-       but the contract image is upright, so these frames are upright too. -->
-  <xacro:macro name="camera" params="parent model x y z pitch">
+       but the contract image is upright, so these frames are upright too.
+       width, height, rate: of the images the robot asks for. -->
+  <xacro:macro name="camera" params="parent model x y z pitch width height rate">
     <xacro:property name="spec" value="${xacro.load_yaml('$(find doublure_description)/config/components/camera/' + model + '.yaml')}"/>
     <xacro:property name="size" value="${spec['size']}"/>
 
@@ -36,5 +37,27 @@
       <child link="camera_optical"/>
       <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
     </joint>
+
+    <!-- The simulated sensor, read by Gazebo only. It looks along x of the
+         link "camera"; the images carry the optical frame (CONTRACT.md). -->
+    <gazebo reference="camera">
+      <sensor name="camera" type="camera">
+        <topic>camera/image_raw</topic>
+        <gz_frame_id>camera_optical</gz_frame_id>
+        <update_rate>${rate}</update_rate>
+        <camera>
+          <horizontal_fov>${spec['hfov']}</horizontal_fov>
+          <image>
+            <width>${width}</width>
+            <height>${height}</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.01</near>
+            <far>20</far>
+          </clip>
+        </camera>
+      </sensor>
+    </gazebo>
   </xacro:macro>
 </robot>
