@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.png" alt="Doublure logo: two cars on a track, seen from above" width="160"></p>
+
 # Doublure
 
 ROS 2 simulator for the 1/10 autonomous cars of the CoVAPSy race.
