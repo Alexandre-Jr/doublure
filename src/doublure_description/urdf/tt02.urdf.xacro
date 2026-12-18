@@ -96,7 +96,8 @@
                        max_speed="${steering['max_speed']}" max_torque="${steering['max_torque']}"/>
 
   <xacro:lidar parent="base_link" model="${lidar_cfg['model']}"
-               x="${lidar_cfg['x']}" y="${lidar_cfg['y']}" z="${lidar_cfg['z']}"/>
+               x="${lidar_cfg['x']}" y="${lidar_cfg['y']}" z="${lidar_cfg['z']}"
+               blind_sector="${lidar_cfg['blind_sector']}"/>
   <xacro:camera parent="base_link" model="${camera_cfg['model']}"
                 x="${camera_cfg['x']}" y="${camera_cfg['y']}" z="${camera_cfg['z']}"
                 pitch="${camera_cfg['pitch']}" width="${camera_cfg['width']}"

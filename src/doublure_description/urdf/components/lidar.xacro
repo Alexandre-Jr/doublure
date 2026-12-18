@@ -1,10 +1,13 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <!-- A 2D LiDAR. model: name of a file in config/components/lidar/, without .yaml.
-       Origin of the link "laser": centre of the laser plane, x forward (CONTRACT.md). -->
-  <xacro:macro name="lidar" params="parent model x y z">
+       Origin of the link "laser": centre of the laser plane, x forward (CONTRACT.md).
+       blind_sector: angle hidden by the car itself, centred on the back. -->
+  <xacro:macro name="lidar" params="parent model x y z blind_sector">
     <xacro:property name="spec" value="${xacro.load_yaml('$(find doublure_description)/config/components/lidar/' + model + '.yaml')}"/>
     <xacro:property name="size" value="${spec['size']}"/>
+    <!-- what is left to see, centred on the front -->
+    <xacro:property name="view" value="${min(spec['field_of_view'], 2*pi - blind_sector)}"/>
     <!-- centre of the housing, seen from the laser plane -->
     <xacro:property name="housing_z" value="${spec['laser_below_top'] - size['height']/2}"/>
 
@@ -38,17 +41,17 @@
         <lidar>
           <scan>
             <horizontal>
-              <samples>${spec['points_per_turn']}</samples>
-              <min_angle>${-spec['field_of_view']/2}</min_angle>
-              <max_angle>${spec['field_of_view']/2}</max_angle>
+              <samples>${int(round(spec['points_per_turn'] * view / (2*pi)))}</samples>
+              <min_angle>${-view/2}</min_angle>
+              <max_angle>${view/2}</max_angle>
             </horizontal>
           </scan>
           <range>
             <min>${spec['range_min']}</min>
             <max>${spec['range_max']}</max>
           </range>
-          <!-- Everything but the body of the car (label 2). The real body hides a
-               sector behind the LiDAR, still to measure: see the car profile. -->
+          <!-- Everything but the body of the car (label 2): what the body hides is
+               given by blind_sector, not by how the car is drawn. -->
           <visibility_mask>${0xFFFFFFFF - 2}</visibility_mask>
         </lidar>
       </sensor>

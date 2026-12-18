@@ -70,6 +70,7 @@ lidar:
   x: 0.21                  # [official]
   y: 0.0                   # [official]
   z: 0.119                 # [official] height of the laser plane
+  blind_sector: 1.047      # [guess] rad, hidden by the cabin, at the back: 60 deg on another CoVAPSy car (Deep-Drive-APEX)
 
 camera:
   # a file in components/camera/: rpi_module3 or rpi_module3_wide

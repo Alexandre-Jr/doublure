@@ -94,7 +94,7 @@ Contract throttle = robot `s / 3` (2024-25 code drives at s = 0.5–1.1, reverse
 | Points per revolution | scan resolution | A2M12: 16 000 samples/s → 1600 points at 10 Hz (0.225°); C1: 5000 samples/s → 500 points (0.72°) (Slamtec datasheets) | |
 | Rate | scan rate | 10 Hz typical; A2M12 5–15 Hz, C1 8–12 Hz (Slamtec datasheets) | |
 | Position x, y, z | origin of the scan | z must be below the 200 mm walls | |
-| Blind sectors (angles hidden by the car itself: mast, camera, cables) | what the scan cannot see | ? | |
+| Blind sectors (angles hidden by the car itself: cabin, mast, camera, cables) | what the scan cannot see | ~60° at the back (measured on another car, Deep-Drive-APEX) | |
 
 ### Speed encoder
 
