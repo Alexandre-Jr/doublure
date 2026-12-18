@@ -1,8 +1,16 @@
 <p align="center"><img src="assets/logo.png" alt="Doublure logo: two cars on a track, seen from above" width="160"></p>
 
-# Doublure
+<h1 align="center">Doublure</h1>
 
-ROS 2 simulator for the 1/10 autonomous cars of the CoVAPSy race.
+<p align="center"><b>ROS 2 simulator for the 1/10 autonomous cars of the CoVAPSy race.</b></p>
+
+<p align="center">
+  <a href="#getting-started">Getting started</a> |
+  <a href="CONTRACT.md">Contract</a> |
+  <a href="#repository">Repository</a> |
+  <a href="#status">Status</a> |
+  <a href="#license">License</a>
+</p>
 
 Doublure is a pure simulator: it contains no robot code. It talks to the
 robot code only through ROS topics, so the same robot code can drive the
