@@ -1,14 +1,28 @@
 """Generate a Gazebo world from a track file: walls along a centre line."""
 
 import argparse
-from math import ceil, cos, degrees, hypot, pi, radians, sin, tan
+from math import atan2, ceil, cos, degrees, hypot, pi, radians, sin, tan
 import os
+import struct
+import zlib
 
+import numpy as np
 import yaml
 
 ARC_STEP = radians(5)  # largest angle of one wall piece in a turn
 
 FLOOR_MARGIN = 1.0  # m, of floor around the walls
+# The floor of the race: grey linoleum, "concrete effect leone anthracite"
+# (CoVAPSy rules): dark grey with blotches of every size (race photos).
+FLOOR_COLOUR = (0.30, 0.31, 0.34)  # mean colour, before the lights
+FLOOR_BLOTCHES = [(0.6, 0.05), (0.15, 0.04), (0.04, 0.03), (0.01, 0.03)]  # size in m, strength
+FLOOR_RESOLUTION = 0.01  # m per pixel of the floor picture
+# Around the race floor: the floor of the hall, yellow-orange (race photos).
+HALL_COLOUR = '0.95 0.62 0.12 1'
+HALL_MARGIN = 10.0       # m, of hall floor around the race floor
+# Lines painted on the race floor (markings field), white
+MARKING_COLOUR = '0.95 0.95 0.95 1'
+MARKING_THICKNESS = 0.001  # m, just above the floor
 
 # CoVAPSy rules
 MIN_WIDTH = 0.7         # m, between the walls, everywhere
@@ -186,6 +200,31 @@ def check_obstacles(track, pieces):
     return problems
 
 
+def check_markings(track):
+    """Return the problems of the markings: malformed lines."""
+    problems = []
+    for number, marking in enumerate(track.get('markings', []), start=1):
+        line = marking.get('line') if isinstance(marking, dict) else None
+        if not line or not all(key in line for key in ('from', 'to', 'width')):
+            problems.append(f'marking {number}: give line: {{from: [x, y], to: [x, y], width}}')
+        elif hypot(line['to'][0] - line['from'][0], line['to'][1] - line['from'][1]) == 0:
+            problems.append(f'marking {number}: from and to are the same point')
+        elif line['width'] <= 0:
+            problems.append(f'marking {number}: width must be positive')
+    return problems
+
+
+def marking_boxes(track):
+    """Return each marking as its centre, yaw, length and width, in metres and radians."""
+    boxes = []
+    for marking in track.get('markings', []):
+        (x0, y0), (x1, y1) = marking['line']['from'], marking['line']['to']
+        yaw = atan2(y1 - y0, x1 - x0)
+        boxes.append(((x0 + x1) / 2, (y0 + y1) / 2, yaw, hypot(x1 - x0, y1 - y0),
+                      marking['line']['width']))
+    return boxes
+
+
 def check(track, end):
     """Return the problems of a track: broken CoVAPSy rules, or not closed."""
     problems = []
@@ -214,7 +253,14 @@ def check(track, end):
 # Indoor light: much of it comes from everywhere (ambient), so the walls are not
 # much darker than the floor. Colours chosen to look, once lit, like photos of
 # the 2025 CoVAPSy race: grey linoleum floor, green and red walls.
-WALL_COLOURS = {'left': '0.75 0.06 0.02 1', 'right': '0.02 0.62 0.25 1'}  # red, green
+# The walls are wooden boards; only the face towards the track is painted:
+# red on the left of the track, green on the right (CoVAPSy rules, race photos).
+WOOD_COLOUR = '0.85 0.75 0.58 1'
+PAINT_COLOURS = {'left': '0.75 0.06 0.02 1', 'right': '0.02 0.62 0.25 1'}  # red, green
+PAINT_THICKNESS = 0.002  # m, a visual layer on the face, no collision
+# Paint pieces are a little longer than their wall pieces: on the outside of a
+# turn, the faces of two pieces leave a gap of a few millimetres between them.
+PAINT_OVERLAP = 0.004    # m
 # Not red or green, which the robot looks for on the walls, nor white (wall tops)
 OBSTACLE_COLOUR = [0.1, 0.2, 0.6]  # dark blue
 WORLD = """<?xml version="1.0"?>
@@ -242,6 +288,18 @@ WORLD = """<?xml version="1.0"?>
       <cast_shadows>true</cast_shadows>
     </light>
 
+    <!-- The hall around the race floor: only seen, a little lower to stay under it. -->
+    <model name="hall">
+      <static>true</static>
+      <pose>{floor_x:.3f} {floor_y:.3f} -0.002 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>{hall_size}</size></plane></geometry>
+          <material><ambient>{hall_colour}</ambient><diffuse>{hall_colour}</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
     <!-- A rectangle under the track, FLOOR_MARGIN wider than the walls on every side. -->
     <model name="ground">
       <static>true</static>
@@ -253,8 +311,12 @@ WORLD = """<?xml version="1.0"?>
         <visual name="visual">
           <geometry><plane><normal>0 0 1</normal><size>{floor_size}</size></plane></geometry>
           <material>
-            <ambient>0.43 0.43 0.46 1</ambient>
-            <diffuse>0.43 0.43 0.46 1</diffuse>
+            <diffuse>1 1 1 1</diffuse>
+            <pbr><metal>
+              <albedo_map>{floor_picture}</albedo_map>
+              <roughness>0.9</roughness>
+              <metalness>0</metalness>
+            </metal></pbr>
           </material>
         </visual>
       </link>
@@ -268,6 +330,7 @@ WORLD = """<?xml version="1.0"?>
       </link>
     </model>
 {obstacles}
+{markings}
 
   </world>
 </sdf>
@@ -279,7 +342,12 @@ WALL = """        <collision name="wall_{index}_collision">
         <visual name="wall_{index}_visual">
           <pose>{x:.4f} {y:.4f} {z:.4f} 0 0 {yaw:.5f}</pose>
           <geometry><box><size>{size}</size></box></geometry>
-          <material><ambient>{colour}</ambient><diffuse>{colour}</diffuse></material>
+          <material><ambient>{wood}</ambient><diffuse>{wood}</diffuse></material>
+        </visual>
+        <visual name="wall_{index}_paint">
+          <pose>{paint_x:.4f} {paint_y:.4f} {z:.4f} 0 0 {yaw:.5f}</pose>
+          <geometry><box><size>{paint_size}</size></box></geometry>
+          <material><ambient>{paint}</ambient><diffuse>{paint}</diffuse></material>
         </visual>"""
 
 
@@ -303,6 +371,31 @@ OBSTACLE = """        <collision name="obstacle_{index}_collision">
         </visual>"""
 
 
+MARKINGS = """
+    <!-- The lines painted on the floor (markings field): only seen. -->
+    <model name="markings">
+      <static>true</static>
+      <link name="link">
+{lines}
+      </link>
+    </model>
+"""
+MARKING = """        <visual name="marking_{index}">
+          <pose>{x:.4f} {y:.4f} {z} 0 0 {yaw:.5f}</pose>
+          <geometry><box><size>{length:.4f} {width} {thickness}</size></box></geometry>
+          <material><ambient>{colour}</ambient><diffuse>{colour}</diffuse></material>
+        </visual>"""
+
+
+def markings_sdf(track):
+    """Return the SDF model of the markings, or nothing if the track has none."""
+    lines = [MARKING.format(index=index, x=x, y=y, z=MARKING_THICKNESS / 2, yaw=yaw,
+                            length=length, width=width, thickness=MARKING_THICKNESS,
+                            colour=MARKING_COLOUR)
+             for index, (x, y, yaw, length, width) in enumerate(marking_boxes(track), start=1)]
+    return MARKINGS.format(lines='\n'.join(lines)) if lines else ''
+
+
 def obstacles_sdf(track):
     """Return the SDF model of the obstacles, or nothing if the track has none."""
     shapes = []
@@ -322,24 +415,72 @@ def obstacles_sdf(track):
     return OBSTACLES.format(shapes='\n'.join(shapes)) if shapes else ''
 
 
-def world(name, track, pieces):
+def floor_box(track, pieces):
+    """Return the centre and the size of the floor: around every wall, plus a margin."""
+    corners = [corner for _, box in wall_boxes(pieces, track) for corner in box]
+    xs = [x for x, _ in corners]
+    ys = [y for _, y in corners]
+    centre = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+    size = (max(xs) - min(xs) + 2 * FLOOR_MARGIN, max(ys) - min(ys) + 2 * FLOOR_MARGIN)
+    return centre, size
+
+
+def blotches(random, rows, columns, cell):
+    """Return smooth random values in [0, 1]: one random value every cell pixels, blended."""
+    grid = random.random((rows // cell + 2, columns // cell + 2))
+    r = np.arange(rows) / cell
+    c = np.arange(columns) / cell
+    r0, c0 = r.astype(int), c.astype(int)
+    fr, fc = (r - r0)[:, None], (c - c0)[None, :]
+    return ((1 - fr) * (1 - fc) * grid[np.ix_(r0, c0)] + (1 - fr) * fc * grid[np.ix_(r0, c0 + 1)]
+            + fr * (1 - fc) * grid[np.ix_(r0 + 1, c0)] + fr * fc * grid[np.ix_(r0 + 1, c0 + 1)])
+
+
+def floor_picture(size, path):
+    """Write the floor picture, a PNG: the mean colour with blotches of every size."""
+    columns, rows = (round(length / FLOOR_RESOLUTION) for length in size)
+    random = np.random.default_rng(2026)  # always the same floor
+    shade = np.zeros((rows, columns))
+    for blotch_size, strength in FLOOR_BLOTCHES:
+        cell = max(1, round(blotch_size / FLOOR_RESOLUTION))
+        shade += strength * 2 * (blotches(random, rows, columns, cell) - 0.5)
+    pixels = np.clip((np.array(FLOOR_COLOUR) + shade[:, :, None]) * 255, 0, 255).astype(np.uint8)
+    # A PNG by hand: a header, the rows (each after a 0: no filter), compressed, an end.
+    data = b''.join(b'\x00' + row.tobytes() for row in pixels)
+
+    def chunk(kind, content):
+        return (struct.pack('>I', len(content)) + kind + content
+                + struct.pack('>I', zlib.crc32(kind + content) & 0xffffffff))
+    with open(path, 'wb') as file:
+        file.write(b'\x89PNG\r\n\x1a\n'
+                   + chunk(b'IHDR', struct.pack('>IIBBBBB', columns, rows, 8, 2, 0, 0, 0))
+                   + chunk(b'IDAT', zlib.compress(data, 9)) + chunk(b'IEND', b''))
+
+
+def world(name, track, pieces, floor_picture_name):
     """Return the SDF of a world with the walls of the track."""
     height = track['wall']['height']
     thickness = track['wall']['thickness']
     boxes = []
     for index, (side, x, y, yaw, length) in enumerate(pieces):
-        boxes.append(WALL.format(index=index, x=x, y=y, z=height / 2, yaw=yaw,
-                                 size=f'{length:.4f} {thickness} {height}',
-                                 colour=WALL_COLOURS[side]))
-    # The floor: the box around every wall corner, plus a margin, centred on the track.
-    corners = [corner for _, box in wall_boxes(pieces, track) for corner in box]
-    xs = [x for x, _ in corners]
-    ys = [y for _, y in corners]
+        # The paint is on the face towards the centre line: to the right of a
+        # left wall, to the left of a right wall.
+        ex, ey = left(yaw)
+        towards_track = -1 if side == 'left' else 1
+        offset = towards_track * (thickness + PAINT_THICKNESS) / 2
+        boxes.append(WALL.format(
+            index=index, x=x, y=y, z=height / 2, yaw=yaw,
+            size=f'{length:.4f} {thickness} {height}', wood=WOOD_COLOUR,
+            paint_x=x + offset * ex, paint_y=y + offset * ey,
+            paint_size=f'{length + PAINT_OVERLAP:.4f} {PAINT_THICKNESS} {height}',
+            paint=PAINT_COLOURS[side]))
+    (floor_x, floor_y), (size_x, size_y) = floor_box(track, pieces)
     return WORLD.format(
         name=name, walls='\n'.join(boxes), obstacles=obstacles_sdf(track),
-        floor_x=(min(xs) + max(xs)) / 2, floor_y=(min(ys) + max(ys)) / 2,
-        floor_size=f'{max(xs) - min(xs) + 2 * FLOOR_MARGIN:.3f} '
-                   f'{max(ys) - min(ys) + 2 * FLOOR_MARGIN:.3f}')
+        markings=markings_sdf(track),
+        floor_x=floor_x, floor_y=floor_y, floor_size=f'{size_x:.3f} {size_y:.3f}',
+        floor_picture=floor_picture_name, hall_colour=HALL_COLOUR,
+        hall_size=f'{size_x + 2 * HALL_MARGIN:.3f} {size_y + 2 * HALL_MARGIN:.3f}')
 
 
 def wall_boxes(pieces, track):
@@ -363,7 +504,14 @@ def picture(pieces, track, title):
 
     figure, axes = plt.subplots()
     axes.set_facecolor((0.43, 0.43, 0.46))  # floor
-    colours = {'left': (0.78, 0.16, 0.16), 'right': (0.24, 0.67, 0.24)}
+    for x, y, yaw, length, width in marking_boxes(track):
+        fx, fy = forward(yaw)
+        ex, ey = left(yaw)
+        axes.add_patch(plt.Polygon([(x + a * fx + b * ex, y + a * fy + b * ey) for a, b in
+                                    [(-length / 2, -width / 2), (length / 2, -width / 2),
+                                     (length / 2, width / 2), (-length / 2, width / 2)]],
+                                   color='white'))
+    colours = {'left': (0.78, 0.16, 0.16), 'right': (0.24, 0.67, 0.24)}  # the paint
     for side, corners in wall_boxes(pieces, track):
         axes.add_patch(plt.Polygon(corners, color=colours[side]))
     for obstacle in track.get('obstacles', []):
@@ -389,7 +537,8 @@ def picture(pieces, track, title):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('track', help='track file (tracks/<name>.yaml)')
-    parser.add_argument('--world', help='write the Gazebo world to this .sdf file')
+    parser.add_argument('--world', help='write the Gazebo world to this .sdf file '
+                        '(and its floor picture next to it, <name>_floor.png)')
     parser.add_argument('--picture', help='save the track seen from above to this .png file')
     parser.add_argument('--show', action='store_true',
                         help='open a window with the track seen from above')
@@ -398,14 +547,18 @@ def main():
     with open(arguments.track) as file:
         track = yaml.safe_load(file)
     pieces, end = walls(track)
-    problems = check(track, end) + check_start(track, pieces) + check_obstacles(track, pieces)
+    problems = (check(track, end) + check_start(track, pieces)
+                + check_obstacles(track, pieces) + check_markings(track))
     if problems:
         parser.exit(1, f'{arguments.track}:\n' + ''.join(f'  {p}\n' for p in problems))
     print(f'{arguments.track}: {len(pieces)} wall pieces')
     if arguments.world:
+        # The floor picture goes next to the world, which names it without a path.
         name = os.path.splitext(os.path.basename(arguments.track))[0]
+        picture_path = os.path.splitext(arguments.world)[0] + '_floor.png'
+        floor_picture(floor_box(track, pieces)[1], picture_path)
         with open(arguments.world, 'w') as file:
-            file.write(world(name, track, pieces))
+            file.write(world(name, track, pieces, os.path.basename(picture_path)))
     if arguments.picture or arguments.show:
         import matplotlib
         if not arguments.show:

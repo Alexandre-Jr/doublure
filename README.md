@@ -112,7 +112,9 @@ facing +x. `start: {x, y, yaw}` (m, m, degrees) says where the car is created
 (its rear axle); without it, at the origin. `obstacles:` adds fixed boxes
 (`box: {x, y, yaw, size: [length, width, height]}`) and cylinders
 (`cylinder: {x, y, radius, height}`), at absolute positions, each with an
-optional `colour: [r, g, b]`. See `stadium.yaml` and `stadium_obstacles.yaml`.
+optional `colour: [r, g, b]`. `markings:` paints white lines on the floor
+(`line: {from: [x, y], to: [x, y], width}`), such as a start line. See
+`stadium.yaml` and `stadium_obstacles.yaml`.
 
 1. Copy a track: `cp src/doublure_worlds/tracks/stadium.yaml src/doublure_worlds/tracks/my_track.yaml`,
    then edit its segments.

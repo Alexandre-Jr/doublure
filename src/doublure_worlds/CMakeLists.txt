@@ -19,7 +19,8 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-# Generated worlds: one per track file, tracks/<name>.yaml -> worlds/<name>.sdf.
+# Generated worlds: one per track file, tracks/<name>.yaml -> worlds/<name>.sdf,
+# with its floor picture worlds/<name>_floor.png.
 # A track that breaks the rules or does not close stops the build.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 file(GLOB track_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tracks/*.yaml)
@@ -28,13 +29,14 @@ set(generated_worlds)
 foreach(track_file ${track_files})
   get_filename_component(name ${track_file} NAME_WE)
   set(world ${CMAKE_CURRENT_BINARY_DIR}/worlds/${name}.sdf)
+  set(floor ${CMAKE_CURRENT_BINARY_DIR}/worlds/${name}_floor.png)
   add_custom_command(
-    OUTPUT ${world}
+    OUTPUT ${world} ${floor}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/worlds
     COMMAND ${Python3_EXECUTABLE} ${generator} ${track_file} --world ${world}
     DEPENDS ${track_file} ${generator}
     COMMENT "Generating world ${name} from tracks/${name}.yaml")
-  list(APPEND generated_worlds ${world})
+  list(APPEND generated_worlds ${world} ${floor})
 endforeach()
 add_custom_target(generated_worlds ALL DEPENDS ${generated_worlds})
 install(FILES ${generated_worlds} DESTINATION share/${PROJECT_NAME}/worlds)

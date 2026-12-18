@@ -4,6 +4,10 @@
 
 start: {x: 0.0, y: 0.0, yaw: 0}
 
+# Lines painted on the floor, white: from and to in m (x, y), width in m.
+markings:
+  - line: {from: [0.5, -0.4], to: [0.5, 0.4], width: 0.05}   # start line, across the track
+
 width: 0.8                      # between the walls
 wall: {height: 0.2, thickness: 0.02}   # CoVAPSy rules: 200 mm high
 

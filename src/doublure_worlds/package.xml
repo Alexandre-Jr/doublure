@@ -13,6 +13,7 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>python3</buildtool_depend>
+  <buildtool_depend>python3-numpy</buildtool_depend>
   <buildtool_depend>python3-yaml</buildtool_depend>
 
   <test_depend>ament_lint_auto</test_depend>
