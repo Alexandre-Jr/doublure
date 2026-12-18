@@ -211,8 +211,9 @@ def check(track, end):
     return problems
 
 
-# Same floor, light and plugins as worlds/simple.sdf. Colours chosen to look,
-# once lit, like photos of the 2025 CoVAPSy race.
+# Indoor light: much of it comes from everywhere (ambient), so the walls are not
+# much darker than the floor. Colours chosen to look, once lit, like photos of
+# the 2025 CoVAPSy race: grey linoleum floor, green and red walls.
 WALL_COLOURS = {'left': '0.75 0.06 0.02 1', 'right': '0.02 0.62 0.25 1'}  # red, green
 # Not red or green, which the robot looks for on the walls, nor white (wall tops)
 OBSTACLE_COLOUR = [0.1, 0.2, 0.6]  # dark blue

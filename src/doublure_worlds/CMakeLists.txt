@@ -19,8 +19,6 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-install(DIRECTORY worlds DESTINATION share/${PROJECT_NAME})
-
 # Generated worlds: one per track file, tracks/<name>.yaml -> worlds/<name>.sdf.
 # A track that breaks the rules or does not close stops the build.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)

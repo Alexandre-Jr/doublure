@@ -24,7 +24,7 @@ def create_car(context):
     track_file = os.path.join(
         get_package_share_directory('doublure_worlds'), 'tracks', world + '.yaml')
     start = {}
-    if os.path.exists(track_file):  # a generated track; simple.sdf has none
+    if os.path.exists(track_file):
         with open(track_file) as file:
             start = yaml.safe_load(file).get('start', {})
     x, y = start.get('x', 0.0), start.get('y', 0.0)
@@ -57,8 +57,8 @@ def generate_launch_description():
             'car', default_value='ensta_yellow_covapsy2627',
             description='Car to simulate: name of a file in config/, without .yaml'),
         DeclareLaunchArgument(
-            'world', default_value='simple',
-            description='World to load: name of a file in worlds/, without .sdf'),
+            'world', default_value='stadium',
+            description='Track to load: name of a file in doublure_worlds/tracks/, without .yaml'),
         # Gazebo with the world; -r starts the physics at once.
         IncludeLaunchDescription(gz_launch, launch_arguments={'gz_args': ['-r ', world]}.items()),
         # Publishes the car model on /robot_description.
