@@ -1,0 +1,51 @@
+# The track of the 2025 CoVAPSy race, traced wall by wall from an overhead photo:
+# an outer wall with a keyhole, an island with a knob, a long strip and a small
+# loop. Read by the track generator and by sim.launch.py (start). Metres and
+# degrees.
+#
+# How it was traced: the middle of each wall, corner by corner, read on the
+# photo, from the bottom left corner of the outer wall.
+# [guess] scale: 0.018 m per pixel, which keeps the narrowest passage (0.73 m)
+# just above the 0.7 m of the rules. The 4 m rolls of floor suggest about 0.015.
+# To measure: any real length of the track.
+# Turn radii under the rules (0.4 m) were raised to 0.42 m.
+# Raced counter-clockwise here: red island on the left.
+
+start: {x: 0.84, y: 6.12, yaw: -90}   # on the long left straight, going down
+
+markings:
+  - line: {from: [0.07, 5.62], to: [1.57, 5.62], width: 0.05}   # line seen on the photo
+
+wall: {height: 0.2, thickness: 0.03}   # CoVAPSy rules: 200 mm high
+
+walls:                          # each: a closed polygon, [x, y, turn radius] at each corner (m)
+  - colour: green               # the outer wall, painted on the inside
+    paint: inside
+    corners:
+      - [ 0.05, 10.03, 0.42]   # top left
+      - [ 4.93,  9.86, 0.42]   # top right of the upper part
+      - [ 4.95,  5.83, 0.42]   # neck of the keyhole
+      - [ 3.80,  5.83, 0.57]   # keyhole: as round as it fits
+      - [ 3.80,  4.66, 0.57]
+      - [ 5.40,  4.66, 0.57]
+      - [ 5.40,  6.82, 0.42]   # out of the keyhole, along the top
+      - [ 8.87,  6.48, 0.42]   # top right
+      - [ 8.91,  1.53, 0.42]   # bottom right
+      - [ 7.00,  1.51, 0.42]   # S bend
+      - [ 6.98,  0.27, 0.42]
+      - [ 0.00,  0.00, 0.42]   # bottom left
+  - colour: red                 # the island, painted on the outside
+    paint: outside
+    corners:
+      - [ 1.62,  8.41, 0.42]   # top left
+      - [ 3.38,  8.41, 0.51]   # the knob: as round as it fits
+      - [ 3.38,  7.36, 0.51]
+      - [ 2.25,  7.36, 0.42]   # down the inner side of the strip
+      - [ 2.25,  2.97, 0.42]
+      - [ 6.12,  3.01, 0.42]   # up the left of the small loop
+      - [ 6.12,  5.29, 0.42]
+      - [ 7.70,  5.29, 0.42]
+      - [ 7.70,  3.04, 0.42]
+      - [ 6.23,  3.04, 0.42]   # S bend, down
+      - [ 6.19,  1.89, 0.42]
+      - [ 1.58,  1.84, 0.42]   # bottom left of the strip

@@ -97,7 +97,7 @@ ros2 launch doublure_bringup sim.launch.py
 | Argument | Chooses | Default |
 | --- | --- | --- |
 | `car:=` | a file of [`doublure_description/config/`](src/doublure_description/config/), without `.yaml` | `ensta_yellow_covapsy2627` |
-| `world:=` | a track of [`doublure_worlds/tracks/`](src/doublure_worlds/tracks/), without `.yaml`: `stadium`, `stadium_obstacles` | `stadium` |
+| `world:=` | a track of [`doublure_worlds/tracks/`](src/doublure_worlds/tracks/), without `.yaml`: `stadium`, `stadium_obstacles`, `covapsy_2025` | `stadium` |
 
 To add a car or a track, add its file and build once. After editing a car,
 launch again: no rebuild is needed. After editing a track, build again: the
@@ -105,16 +105,43 @@ build generates its world (except for a change of `start` alone).
 
 ### Add a race track
 
-A track is a list of segments along its centre line, in
-[`doublure_worlds/tracks/`](src/doublure_worlds/tracks/): `straight: <m>`, or
-`arc: <degrees>` (positive = left) with `radius: <m>`. It starts at the origin,
-facing +x. `start: {x, y, yaw}` (m, m, degrees) says where the car is created
-(its rear axle); without it, at the origin. `obstacles:` adds fixed boxes
+A track file in [`doublure_worlds/tracks/`](src/doublure_worlds/tracks/) gives
+the track in one of three ways. The first two give its centre line and one
+`width` (m, between the walls), with red walls on its left and green on its right:
+
+- `segments:`, a list of `straight: <m>`, or `arc: <degrees>` (positive = left)
+  with `radius: <m>`. It starts at the origin, facing +x, and must come back to it.
+  The simplest way to invent a track. See `stadium.yaml`.
+- `corners:`, a closed polygon: `[x, y, radius]` at each corner, in m. Each
+  corner becomes a turn of that radius, and the track always closes:
+
+  ```yaml
+  width: 0.8
+  wall: {height: 0.2, thickness: 0.02}
+  start: {x: 2.0, y: 0.0, yaw: 0}
+  corners:
+    - [0.0, 0.0, 0.8]
+    - [5.0, 0.0, 0.8]
+    - [5.0, 4.0, 1.0]
+    - [3.0, 4.0, 0.8]
+    - [3.0, 2.0, 0.8]
+    - [0.0, 2.0, 0.8]
+  ```
+
+The third gives the walls themselves, so the width can change along the track:
+
+- `walls:`, each one a closed polygon (`corners:` as above, along the middle of
+  the wall), with `colour: red` or `green` and `paint: inside` (a wall around
+  the track) or `outside` (an island). The way to copy a real track 1:1 from a
+  photo or a plan; it needs a `start`. See `covapsy_2025.yaml`.
+
+`start: {x, y, yaw}` (m, m, degrees) says where the car is created (its rear
+axle); without it, at the origin. `obstacles:` adds fixed boxes
 (`box: {x, y, yaw, size: [length, width, height]}`) and cylinders
 (`cylinder: {x, y, radius, height}`), at absolute positions, each with an
 optional `colour: [r, g, b]`. `markings:` paints white lines on the floor
 (`line: {from: [x, y], to: [x, y], width}`), such as a start line. See
-`stadium.yaml` and `stadium_obstacles.yaml`.
+`stadium_obstacles.yaml`.
 
 1. Copy a track: `cp src/doublure_worlds/tracks/stadium.yaml src/doublure_worlds/tracks/my_track.yaml`,
    then edit its segments.
@@ -124,10 +151,10 @@ optional `colour: [r, g, b]`. `markings:` paints white lines on the floor
    python3 src/doublure_worlds/scripts/generate_track.py src/doublure_worlds/tracks/my_track.yaml --show
    ```
 
-   It stops with the reason if the track breaks a CoVAPSy rule (width, inner
+   It stops with the reason if the track breaks a CoVAPSy rule (width, turn
    radius), does not close, if the start is outside the track or too near a
    wall, or if an obstacle is off the track or on the start: fix the file until
-   it passes. Otherwise it opens a window with the
+   it passes. With `walls:`, the width is measured all around the track. Otherwise it opens a window with the
    track in metres: zoom and pan with the toolbar; the coordinates under the
    mouse, at the bottom, help to choose the start (in yellow).
 3. Build, then launch it: the build turns every track into a world of the same name.
