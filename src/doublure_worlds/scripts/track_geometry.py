@@ -1,0 +1,250 @@
+"""
+The geometry of a track: from its track file to pieces of wall.
+
+A track file gives either the centre line of the track (segments, or corners)
+and its width, or the walls themselves (walls). Either way, the walls end up
+as a list of pieces: (colour, x, y, yaw, length, paint), where paint is the
+side of the piece that is painted: +1 on its left, -1 on its right.
+"""
+
+from math import atan2, ceil, cos, degrees, hypot, pi, radians, sin, tan
+
+ARC_STEP = radians(5)  # largest angle of one wall piece in a turn
+OUTLINE_STEP = 0.02    # m, between the points of an obstacle outline
+
+
+def forward(yaw):
+    """Return the unit vector ahead of the turtle."""
+    return cos(yaw), sin(yaw)
+
+
+def left(yaw):
+    """Return the unit vector on the left of the turtle."""
+    return -sin(yaw), cos(yaw)
+
+
+def round_polygon(corners, name):
+    """
+    Turn a closed polygon with rounded corners into segments.
+
+    corners: [x, y, radius] at each corner. Each corner becomes an arc of that
+    radius, tangent to the straights on both sides. Return where the path
+    starts (just after the first corner: x, y, heading in radians), its
+    segments and the problems; name says what the corners belong to.
+    """
+    n = len(corners)
+    if n < 3:
+        return None, [], [f'{name}: give at least 3 corners']
+    turns, tangents, problems = [], [], []
+    for i, (x, y, radius) in enumerate(corners):
+        px, py = corners[i - 1][:2]
+        nx, ny = corners[(i + 1) % n][:2]
+        into, out = atan2(y - py, x - px), atan2(ny - y, nx - x)
+        turn = (out - into + pi) % (2 * pi) - pi  # in (-180, 180] degrees, positive = left
+        if abs(turn) > radians(170):
+            problems.append(f'{name} corner {i + 1}: turns {degrees(turn):.0f} deg, '
+                            'split such a hairpin into two corners')
+        if radius <= 0:
+            problems.append(f'{name} corner {i + 1}: the radius must be positive')
+        turns.append(turn)
+        tangents.append(radius * tan(abs(turn) / 2))  # from the corner to where its arc starts
+    if problems:
+        return None, [], problems
+
+    segments = []
+    for i in range(n):  # from the exit of corner i to the exit of corner i + 1
+        j = (i + 1) % n
+        (x, y, _), (nx, ny, radius) = corners[i], corners[j]
+        straight = hypot(nx - x, ny - y) - tangents[i] - tangents[j]
+        if straight < -1e-9:
+            problems.append(f'{name} corners {i + 1} and {j + 1}: their turns do not fit '
+                            f'between them ({-straight:.3f} m short): smaller radii, '
+                            'or corners further apart')
+        if straight > 1e-9:
+            segments.append({'straight': straight})
+        if turns[j] != 0:
+            segments.append({'arc': degrees(turns[j]), 'radius': radius,
+                             'corner': f'{name} corner {j + 1}'})
+    x, y, _ = corners[0]
+    nx, ny = corners[1][:2]
+    heading = atan2(ny - y, nx - x)
+    origin = (x + tangents[0] * cos(heading), y + tangents[0] * sin(heading), heading)
+    return origin, segments, problems
+
+
+def from_corners(track):
+    """
+    Turn the corners of a centre line into segments; return the problems.
+
+    corners: the centre line as a closed polygon, [x, y, radius] at each
+    corner. The centre line then starts just after the first corner, and
+    track['origin'] says where: x, y and the heading in radians.
+    """
+    origin, segments, problems = round_polygon(track['corners'], 'centre line')
+    track['origin'], track['segments'] = origin, segments
+    return problems
+
+
+def walls(track):
+    """Walk the centre line; return the wall pieces and the end pose."""
+    # Wall centres: width / 2 from the centre line, plus half a wall, so that
+    # width is the free space between the walls, as in the rules. Each wall is
+    # painted on its face towards the centre line: red on the left of the
+    # track, green on the right (CoVAPSy rules).
+    half = track['width'] / 2 + track['wall']['thickness'] / 2
+    lines = [('red', half, -1), ('green', -half, 1)]  # colour, offset b to the left, paint
+    return walk(track.get('origin', (0.0, 0.0, 0.0)), track['segments'], lines)
+
+
+def walk(origin, segments, lines):
+    """
+    Walk a path of segments; return the wall pieces along it and the end pose.
+
+    lines: the walls to build along the path, each one as its colour, its
+    offset b to the left of the path, and its painted side.
+    """
+    x, y, yaw = origin
+    pieces = []  # each one: (colour, x, y, yaw, length, paint)
+
+    for segment in segments:
+        fx, fy = forward(yaw)
+        ex, ey = left(yaw)
+        if 'straight' in segment:
+            length = segment['straight']
+            for colour, b, paint in lines:
+                px = x + fx * length / 2 + b * ex
+                py = y + fy * length / 2 + b * ey
+                pieces.append((colour, px, py, yaw, length, paint))
+            x, y = x + fx * length, y + fy * length
+        else:
+            angle = radians(segment['arc'])
+            radius = segment['radius']
+            s = 1 if angle > 0 else -1
+            cx, cy = x + s * radius * ex, y + s * radius * ey
+            n = ceil(abs(angle) / ARC_STEP)
+            step = angle / n
+            for colour, b, paint in lines:
+                r = radius - s * b
+                for i in range(n):
+                    phi = yaw + (i + 0.5) * step
+                    px, py = left(phi)
+                    px, py = cx - s * r * px, cy - s * r * py
+                    pieces.append((colour, px, py, phi, 2 * r * tan(abs(step) / 2), paint))
+            ex, ey = left(yaw + angle)
+            x, y = cx - s * radius * ex, cy - s * radius * ey
+            yaw += angle
+
+    return pieces, (x, y, yaw)
+
+
+def wall_pieces(track):
+    """
+    Build the walls of a walls track; return the pieces and the problems.
+
+    walls: each wall is a closed polygon (corners: [x, y, radius]), painted on
+    its inside (it surrounds the track) or its outside (an island), red or
+    green. Also keeps, in track['outlines'], each wall as a polygon of its
+    piece centres with its painted side, to tell where the track is.
+    """
+    pieces, problems, outlines = [], [], []
+    for number, wall in enumerate(track['walls'], start=1):
+        name = f'wall {number}'
+        if wall.get('paint') not in ('inside', 'outside') or \
+                wall.get('colour') not in ('red', 'green') or 'corners' not in wall:
+            problems.append(f'{name}: give corners, paint: inside or outside, '
+                            'colour: red or green')
+            continue
+        origin, segments, wrong = round_polygon(wall['corners'], name)
+        problems += wrong
+        if wrong:
+            continue
+        # The inside of a polygon is on the left when its corners go
+        # counter-clockwise, that is when its signed area is positive.
+        xs, ys = [c[0] for c in wall['corners']], [c[1] for c in wall['corners']]
+        area = sum(xs[i - 1] * ys[i] - xs[i] * ys[i - 1] for i in range(len(xs))) / 2
+        inside_on_left = 1 if area > 0 else -1
+        paint = inside_on_left if wall['paint'] == 'inside' else -inside_on_left
+        wall_pieces_, _ = walk(origin, segments, [(wall['colour'], 0.0, paint)])
+        pieces += wall_pieces_
+        outlines.append(([(p[1], p[2]) for p in wall_pieces_], wall['paint']))
+    track['outlines'] = outlines
+    return pieces, problems
+
+
+def wall_boxes(pieces, track):
+    """Return each wall piece as its colour and its 4 corners in metres, seen from above."""
+    thickness = track['wall']['thickness']
+    boxes = []
+    for colour, px, py, yaw, length, _ in pieces:
+        fx, fy = forward(yaw)
+        ex, ey = left(yaw)
+        corners = []
+        for a, b in [(-length / 2, -thickness / 2), (length / 2, -thickness / 2),
+                     (length / 2, thickness / 2), (-length / 2, thickness / 2)]:
+            corners.append((px + a * fx + b * ex, py + a * fy + b * ey))
+        boxes.append((colour, corners))
+    return boxes
+
+
+def start_pose(track):
+    """
+    Return where the car is created: x, y in metres, yaw in radians.
+
+    The start field of the track file, in degrees; without it, the start of
+    the centre line. sim.launch.py reads the same field.
+    """
+    start = track.get('start', {})
+    return start.get('x', 0.0), start.get('y', 0.0), radians(start.get('yaw', 0.0))
+
+
+def obstacle_shape(obstacle):
+    """Return the kind of an obstacle (box or cylinder) and its fields."""
+    kinds = [kind for kind in ('box', 'cylinder') if kind in obstacle]
+    if len(kinds) != 1:
+        raise ValueError('give exactly one of box: or cylinder:')
+    kind = kinds[0]
+    fields = obstacle[kind]
+    needed = ['x', 'y', 'size'] if kind == 'box' else ['x', 'y', 'radius', 'height']
+    missing = [name for name in needed if name not in fields]
+    if missing:
+        raise ValueError(f'{kind} without {", ".join(missing)}')
+    sizes = fields['size'] if kind == 'box' else [fields['radius'], fields['height']]
+    if kind == 'box' and len(sizes) != 3:
+        raise ValueError('box size: give [length, width, height]')
+    if min(sizes) <= 0:
+        raise ValueError(f'{kind} sizes must be positive')
+    return kind, fields
+
+
+def obstacle_outline(obstacle):
+    """Return points all along the outline of an obstacle seen from above, in metres."""
+    kind, fields = obstacle_shape(obstacle)
+    x, y = fields['x'], fields['y']
+    if kind == 'cylinder':
+        n = max(16, ceil(2 * pi * fields['radius'] / OUTLINE_STEP))
+        return [(x + fields['radius'] * cos(2 * pi * i / n),
+                 y + fields['radius'] * sin(2 * pi * i / n)) for i in range(n)]
+    length, width, _ = fields['size']
+    yaw = radians(fields.get('yaw', 0))
+    fx, fy = forward(yaw)
+    ex, ey = left(yaw)
+    corners = [(a, b) for a, b in [(-length / 2, -width / 2), (length / 2, -width / 2),
+                                   (length / 2, width / 2), (-length / 2, width / 2)]]
+    points = []
+    for (a0, b0), (a1, b1) in zip(corners, corners[1:] + corners[:1]):
+        n = max(1, ceil(hypot(a1 - a0, b1 - b0) / OUTLINE_STEP))
+        for i in range(n):  # the corner, then points along the edge to the next one
+            a, b = a0 + (a1 - a0) * i / n, b0 + (b1 - b0) * i / n
+            points.append((x + a * fx + b * ex, y + a * fy + b * ey))
+    return points
+
+
+def marking_boxes(track):
+    """Return each marking as its centre, yaw, length and width, in metres and radians."""
+    boxes = []
+    for marking in track.get('markings', []):
+        (x0, y0), (x1, y1) = marking['line']['from'], marking['line']['to']
+        yaw = atan2(y1 - y0, x1 - x0)
+        boxes.append(((x0 + x1) / 2, (y0 + y1) / 2, yaw, hypot(x1 - x0, y1 - y0),
+                      marking['line']['width']))
+    return boxes

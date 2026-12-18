@@ -25,6 +25,7 @@ endif()
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 file(GLOB track_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tracks/*.yaml)
 set(generator ${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_track.py)
+file(GLOB generator_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/scripts/*.py)
 set(generated_worlds)
 foreach(track_file ${track_files})
   get_filename_component(name ${track_file} NAME_WE)
@@ -34,7 +35,7 @@ foreach(track_file ${track_files})
     OUTPUT ${world} ${floor}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/worlds
     COMMAND ${Python3_EXECUTABLE} ${generator} ${track_file} --world ${world}
-    DEPENDS ${track_file} ${generator}
+    DEPENDS ${track_file} ${generator_files}
     COMMENT "Generating world ${name} from tracks/${name}.yaml")
   list(APPEND generated_worlds ${world} ${floor})
 endforeach()
