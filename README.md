@@ -118,6 +118,21 @@ and reverse, left and right to steer. Two sliders set the force and the
 steering angle of the keys. The car gets no throttle once the keys are
 released, the window loses the keyboard or it closes.
 
+### See what the sensors measure
+
+With the simulation running, in another terminal:
+
+```bash
+ros2 launch doublure_bringup sensors.launch.py
+```
+
+RViz shows the car with its LiDAR (red points), its rear ultrasonic sensor
+(blue cone) and its camera. For the camera alone, in a larger window:
+
+```bash
+ros2 run rqt_image_view rqt_image_view /camera/image_raw
+```
+
 ### Add a race track
 
 A track file in [`doublure_worlds/tracks/`](src/doublure_worlds/tracks/) gives
@@ -185,10 +200,11 @@ needed, e.g. to share it), `--world <file>.sdf` writes the world by hand, and
 `--help` lists them all. `--show` and `--picture` need matplotlib: it is in the
 container; on another system, install `python3-matplotlib`.
 
-### See the car model
+### Check the car model
 
-In RViz, without simulation, with sliders to turn and steer the wheels. It takes
-the same `car:=` argument:
+After editing a car file, check its shape and where its sensors are. In RViz,
+without simulation, so the sensors measure nothing; sliders turn and steer the
+wheels. It takes the same `car:=` argument:
 
 ```bash
 ros2 launch doublure_description view.launch.py

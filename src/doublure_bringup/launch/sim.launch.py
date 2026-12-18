@@ -63,7 +63,8 @@ def generate_launch_description():
         IncludeLaunchDescription(gz_launch, launch_arguments={'gz_args': ['-r ', world]}.items()),
         # Publishes the car model on /robot_description.
         Node(package='robot_state_publisher', executable='robot_state_publisher',
-             parameters=[{'robot_description': robot_description}]),
+             parameters=[{'robot_description': robot_description}],
+             remappings=[('joint_states', 'sim/joint_states')]),
         OpaqueFunction(function=create_car),
         # Copies the topics listed in bridge.yaml between Gazebo and ROS.
         Node(package='ros_gz_bridge', executable='parameter_bridge',
