@@ -1,4 +1,4 @@
-"""Drive the car with the arrow keys, through the topics of the contract."""
+"""Drive the car with the arrow keys or WASD, through the topics of the contract."""
 
 import os
 import signal
@@ -11,9 +11,11 @@ from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import Float32
 
 # Sliders: start and largest value. The simulator limits both to the car.
-FORCE, MAX_FORCE = 0.1, 1.0  # throttle with a key held: 1 = full throttle
-ANGLE, MAX_ANGLE = 0.3, 0.35  # rad, steering with a key held
-KEYS = ('Up', 'Down', 'Left', 'Right')
+FORCE, MAX_FORCE = 0.2, 1.0  # throttle with a key held: 1 = full throttle
+ANGLE, MAX_ANGLE = 0.2, 0.35  # rad, steering with a key held
+# In lower case: with Shift or Caps Lock, w comes as W.
+KEYS = {'up': 'Up', 'down': 'Down', 'left': 'Left', 'right': 'Right',
+        'w': 'Up', 's': 'Down', 'a': 'Left', 'd': 'Right'}
 PERIOD = 50  # ms, between two updates
 # A key held down repeats: release, press, release, press... A release only
 # counts if no press follows within this time.
@@ -36,7 +38,7 @@ def commands(pressed, force, angle):
 
 
 class Keyboard:
-    """A window that turns the arrow keys held down into commands of the car."""
+    """A window that turns the keys held down into commands of the car."""
 
     def __init__(self, node):
         self.pressed = set()
@@ -68,7 +70,7 @@ class Keyboard:
 
     def on_press(self, event):
         """Add a key that goes down, or only repeats."""
-        key = event.keysym
+        key = event.keysym.lower()
         if key not in KEYS:
             return
         if key in self.releases:  # only a repeat: forget that release
@@ -77,7 +79,7 @@ class Keyboard:
 
     def on_release(self, event):
         """Wait a little: the key goes up, or only repeats."""
-        key = event.keysym
+        key = event.keysym.lower()
         if key in KEYS:
             self.releases[key] = self.window.after(RELEASE_DELAY, self.release, key)
 
@@ -92,7 +94,8 @@ class Keyboard:
 
     def update(self):
         """Send and show the commands of the keys held down, again and again."""
-        throttle, steering = commands(self.pressed, self.force.get(), self.angle.get())
+        directions = {KEYS[key] for key in self.pressed}
+        throttle, steering = commands(directions, self.force.get(), self.angle.get())
         self.send(throttle, steering)
         self.label.config(text=f'throttle {throttle:+.2f}\nsteering {steering:+.2f}')
         self.window.after(PERIOD, self.update)

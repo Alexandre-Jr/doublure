@@ -114,8 +114,8 @@ Docker):
 ros2 run doublure_teleop keyboard
 ```
 
-Click on its window, then hold the arrow keys: up to go forward, down to brake
-and reverse, left and right to steer. Two sliders set the force and the
+Click on its window, then hold the arrow keys or WASD: up to go forward, down to
+brake and reverse, left and right to steer. Two sliders set the force and the
 steering angle of the keys. The car gets no throttle once the keys are
 released, the window loses the keyboard or it closes.
 
