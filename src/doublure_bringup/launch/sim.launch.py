@@ -6,7 +6,8 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
-from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import (Command, IfElseSubstitution, LaunchConfiguration,
+                                  PathJoinSubstitution)
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
@@ -59,8 +60,13 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'world', default_value='stadium',
             description='Track to load: name of a file in doublure_worlds/tracks/, without .yaml'),
-        # Gazebo with the world; -r starts the physics at once.
-        IncludeLaunchDescription(gz_launch, launch_arguments={'gz_args': ['-r ', world]}.items()),
+        DeclareLaunchArgument(
+            'gui', default_value='true', choices=['true', 'false'],
+            description='false: no Gazebo window, the simulation is the same'),
+        # Gazebo with the world; -r starts the physics at once, -s only the server.
+        IncludeLaunchDescription(gz_launch, launch_arguments={
+            'gz_args': [IfElseSubstitution(LaunchConfiguration('gui'), '-r ', '-s -r '), world],
+        }.items()),
         # Publishes the car model on /robot_description.
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[{'robot_description': robot_description}],

@@ -99,6 +99,7 @@ ros2 launch doublure_bringup sim.launch.py
 | --- | --- | --- |
 | `car:=` | a file of [`doublure_description/config/`](src/doublure_description/config/), without `.yaml` | `ensta_yellow_covapsy2627` |
 | `world:=` | a track of [`doublure_worlds/tracks/`](src/doublure_worlds/tracks/), without `.yaml`: `stadium`, `stadium_obstacles`, `covapsy_2025` | `stadium` |
+| `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
 
 To add a car or a track, add its file and build once. After editing a car,
 launch again: no rebuild is needed. After editing a track, build again: the
