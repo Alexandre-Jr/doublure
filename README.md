@@ -102,8 +102,9 @@ ros2 launch doublure_bringup sim.launch.py
 | `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
 
 To add a car or a track, add its file and build once. After editing a car,
-launch again: no rebuild is needed. After editing a track, build again: the
-build generates its world (except for a change of `start` alone).
+launch again: no rebuild is needed, except to redraw its body after a change of
+size. After editing a track, build again: the build generates its world (except
+for a change of `start` alone).
 
 ### Drive the car by hand
 

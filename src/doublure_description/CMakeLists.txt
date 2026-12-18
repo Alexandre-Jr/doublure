@@ -21,4 +21,23 @@ endif()
 
 install(DIRECTORY config launch rviz urdf DESTINATION share/${PROJECT_NAME})
 
+# The look of each car: config/<name>.yaml -> meshes/<name>/body.dae and rim.dae.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+file(GLOB car_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/config/*.yaml)
+set(generator ${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_body.py)
+set(stamps)
+foreach(car_file ${car_files})
+  get_filename_component(name ${car_file} NAME_WE)
+  set(stamp ${CMAKE_CURRENT_BINARY_DIR}/${name}.stamp)
+  add_custom_command(
+    OUTPUT ${stamp}
+    COMMAND ${Python3_EXECUTABLE} ${generator} ${car_file} ${CMAKE_CURRENT_BINARY_DIR}/meshes/${name}
+    COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
+    DEPENDS ${car_file} ${generator}
+    COMMENT "Generating the body of ${name}")
+  list(APPEND stamps ${stamp})
+endforeach()
+add_custom_target(meshes ALL DEPENDS ${stamps})
+install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/meshes DESTINATION share/${PROJECT_NAME})
+
 ament_package()

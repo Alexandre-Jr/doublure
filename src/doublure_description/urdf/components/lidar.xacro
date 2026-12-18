@@ -47,6 +47,9 @@
             <min>${spec['range_min']}</min>
             <max>${spec['range_max']}</max>
           </range>
+          <!-- Everything but the body of the car (label 2). The real body hides a
+               sector behind the LiDAR, still to measure: see the car profile. -->
+          <visibility_mask>${0xFFFFFFFF - 2}</visibility_mask>
         </lidar>
       </sensor>
     </gazebo>

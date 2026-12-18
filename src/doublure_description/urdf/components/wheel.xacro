@@ -12,6 +12,9 @@
         <geometry><cylinder radius="${radius}" length="${width}"/></geometry>
         <material name="black"/>
       </visual>
+      <visual>
+        <geometry><mesh filename="${meshes}/rim.dae"/></geometry>
+      </visual>
       <collision>
         <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
         <geometry><cylinder radius="${radius}" length="${width}"/></geometry>

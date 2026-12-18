@@ -18,17 +18,14 @@
   <xacro:include filename="components/camera.xacro"/>
   <xacro:include filename="components/ultrasonic.xacro"/>
 
-  <!-- the body is see-through, so the parts inside stay visible in RViz -->
-  <material name="body_yellow"><color rgba="1.0 0.8 0.0 0.5"/></material>
   <material name="black"><color rgba="0.1 0.1 0.1 1.0"/></material>
 
-  <!-- One box of the body, as wide as the car, between two x and two z. -->
+  <!-- The look of the car: meshes made by the build from the car file
+       (scripts/generate_body.py), with their colours. -->
+  <xacro:property name="meshes" value="file://$(find doublure_description)/meshes/$(arg car)"/>
+
+  <!-- One box of the collision shape, as wide as the car, between two x and two z. -->
   <xacro:macro name="body_box" params="x_min x_max z_min z_max">
-    <visual>
-      <origin xyz="${(x_min + x_max)/2} 0 ${(z_min + z_max)/2}" rpy="0 0 0"/>
-      <geometry><box size="${x_max - x_min} ${body['width']} ${z_max - z_min}"/></geometry>
-      <material name="body_yellow"/>
-    </visual>
     <collision>
       <origin xyz="${(x_min + x_max)/2} 0 ${(z_min + z_max)/2}" rpy="0 0 0"/>
       <geometry><box size="${x_max - x_min} ${body['width']} ${z_max - z_min}"/></geometry>
@@ -65,7 +62,12 @@
     <!-- cabin: from the rear bumper to the windscreen, up to the roof -->
     <xacro:body_box x_min="${-body['rear_overhang']}" x_max="${body['cabin_front']}"
                     z_min="${body['hood_height']}" z_max="${body['height']}"/>
+    <visual>
+      <geometry><mesh filename="${meshes}/body.dae"/></geometry>
+    </visual>
   </link>
+  <!-- A label for the LiDAR, which looks through the body (lidar.xacro). -->
+  <gazebo reference="chassis"><visual><visibility_flags>2</visibility_flags></visual></gazebo>
 
   <joint name="chassis_joint" type="fixed">
     <parent link="base_link"/>
