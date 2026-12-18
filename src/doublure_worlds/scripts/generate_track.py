@@ -18,6 +18,9 @@ CLOSE_DISTANCE = 0.001  # m
 CLOSE_ANGLE = radians(0.1)
 # The start must leave room for the car: half its width (0.09 m), and a margin
 START_CLEARANCE = 0.15  # m, from the start point to the nearest wall
+# No obstacle this near the start: a 1/10 car is about 0.45 m long
+START_ZONE = 0.5        # m, from the start point to the nearest obstacle
+OUTLINE_STEP = 0.02     # m, between the points that check an obstacle outline
 
 
 def forward(yaw):
@@ -91,22 +94,96 @@ def distance_to_wall(x, y, piece, thickness):
     return hypot(max(abs(a) - length / 2, 0), max(abs(b) - thickness / 2, 0))
 
 
-def check_start(track, pieces):
-    """Return the problems of the start: outside the track, or too near a wall."""
-    x, y, _ = start_pose(track)
+def nearest_walls(x, y, track, pieces):
+    """Return the distance from a point to the nearest left and right walls."""
     thickness = track['wall']['thickness']
     nearest = {}
     for piece in pieces:
         side = piece[0]
         d = distance_to_wall(x, y, piece, thickness)
         nearest[side] = min(nearest.get(side, d), d)
+    return nearest
+
+
+def inside(x, y, track, pieces):
+    """Tell whether a point is on the track, between its walls."""
+    nearest = nearest_walls(x, y, track, pieces)
     # Between the walls, the two nearest ones are a track width apart.
-    if nearest['left'] + nearest['right'] > track['width'] + 0.01:
+    return nearest['left'] + nearest['right'] <= track['width'] + 0.01
+
+
+def check_start(track, pieces):
+    """Return the problems of the start: outside the track, or too near a wall."""
+    x, y, _ = start_pose(track)
+    nearest = nearest_walls(x, y, track, pieces)
+    if not inside(x, y, track, pieces):
         return [f'start ({x}, {y}): outside the track']
     if min(nearest.values()) < START_CLEARANCE:
         return [f'start ({x}, {y}): {min(nearest.values()):.3f} m from a wall, '
                 f'the car needs at least {START_CLEARANCE} m']
     return []
+
+
+def obstacle_shape(obstacle):
+    """Return the kind of an obstacle (box or cylinder) and its fields."""
+    kinds = [kind for kind in ('box', 'cylinder') if kind in obstacle]
+    if len(kinds) != 1:
+        raise ValueError('give exactly one of box: or cylinder:')
+    kind = kinds[0]
+    fields = obstacle[kind]
+    needed = ['x', 'y', 'size'] if kind == 'box' else ['x', 'y', 'radius', 'height']
+    missing = [name for name in needed if name not in fields]
+    if missing:
+        raise ValueError(f'{kind} without {", ".join(missing)}')
+    sizes = fields['size'] if kind == 'box' else [fields['radius'], fields['height']]
+    if kind == 'box' and len(sizes) != 3:
+        raise ValueError('box size: give [length, width, height]')
+    if min(sizes) <= 0:
+        raise ValueError(f'{kind} sizes must be positive')
+    return kind, fields
+
+
+def obstacle_outline(obstacle):
+    """Return points all along the outline of an obstacle seen from above, in metres."""
+    kind, fields = obstacle_shape(obstacle)
+    x, y = fields['x'], fields['y']
+    if kind == 'cylinder':
+        n = max(16, ceil(2 * pi * fields['radius'] / OUTLINE_STEP))
+        return [(x + fields['radius'] * cos(2 * pi * i / n),
+                 y + fields['radius'] * sin(2 * pi * i / n)) for i in range(n)]
+    length, width, _ = fields['size']
+    yaw = radians(fields.get('yaw', 0))
+    fx, fy = forward(yaw)
+    ex, ey = left(yaw)
+    corners = [(a, b) for a, b in [(-length / 2, -width / 2), (length / 2, -width / 2),
+                                   (length / 2, width / 2), (-length / 2, width / 2)]]
+    points = []
+    for (a0, b0), (a1, b1) in zip(corners, corners[1:] + corners[:1]):
+        n = max(1, ceil(hypot(a1 - a0, b1 - b0) / OUTLINE_STEP))
+        for i in range(n):  # the corner, then points along the edge to the next one
+            a, b = a0 + (a1 - a0) * i / n, b0 + (b1 - b0) * i / n
+            points.append((x + a * fx + b * ex, y + a * fy + b * ey))
+    return points
+
+
+def check_obstacles(track, pieces):
+    """Return the problems of the obstacles: malformed, off the track, or on the start."""
+    problems = []
+    sx, sy, _ = start_pose(track)
+    for number, obstacle in enumerate(track.get('obstacles', []), start=1):
+        try:
+            outline = obstacle_outline(obstacle)
+        except ValueError as error:
+            problems.append(f'obstacle {number}: {error}')
+            continue
+        if not all(inside(x, y, track, pieces) for x, y in outline):
+            problems.append(f'obstacle {number}: not entirely on the track '
+                            '(through a wall, or outside)')
+        near = min(hypot(x - sx, y - sy) for x, y in outline)
+        if near < START_ZONE:
+            problems.append(f'obstacle {number}: {near:.3f} m from the start, '
+                            f'keep at least {START_ZONE} m free for the car')
+    return problems
 
 
 def check(track, end):
@@ -137,6 +214,8 @@ def check(track, end):
 # Same floor, light and plugins as worlds/simple.sdf. Colours chosen to look,
 # once lit, like photos of the 2025 CoVAPSy race.
 WALL_COLOURS = {'left': '0.75 0.06 0.02 1', 'right': '0.02 0.62 0.25 1'}  # red, green
+# Not red or green, which the robot looks for on the walls, nor white (wall tops)
+OBSTACLE_COLOUR = [0.1, 0.2, 0.6]  # dark blue
 WORLD = """<?xml version="1.0"?>
 <sdf version="1.11">
   <!-- Generated by generate_track.py from tracks/{name}.yaml: edit that file, not this one. -->
@@ -187,6 +266,7 @@ WORLD = """<?xml version="1.0"?>
 {walls}
       </link>
     </model>
+{obstacles}
 
   </world>
 </sdf>
@@ -200,6 +280,45 @@ WALL = """        <collision name="wall_{index}_collision">
           <geometry><box><size>{size}</size></box></geometry>
           <material><ambient>{colour}</ambient><diffuse>{colour}</diffuse></material>
         </visual>"""
+
+
+OBSTACLES = """
+    <!-- The obstacles of the track file: fixed. -->
+    <model name="obstacles">
+      <static>true</static>
+      <link name="link">
+{shapes}
+      </link>
+    </model>
+"""
+OBSTACLE = """        <collision name="obstacle_{index}_collision">
+          <pose>{x:.4f} {y:.4f} {z:.4f} 0 0 {yaw:.5f}</pose>
+          <geometry>{geometry}</geometry>
+        </collision>
+        <visual name="obstacle_{index}_visual">
+          <pose>{x:.4f} {y:.4f} {z:.4f} 0 0 {yaw:.5f}</pose>
+          <geometry>{geometry}</geometry>
+          <material><ambient>{colour}</ambient><diffuse>{colour}</diffuse></material>
+        </visual>"""
+
+
+def obstacles_sdf(track):
+    """Return the SDF model of the obstacles, or nothing if the track has none."""
+    shapes = []
+    for index, obstacle in enumerate(track.get('obstacles', []), start=1):
+        kind, fields = obstacle_shape(obstacle)
+        if kind == 'box':
+            height = fields['size'][2]
+            geometry = '<box><size>{} {} {}</size></box>'.format(*fields['size'])
+        else:
+            height = fields['height']
+            geometry = (f'<cylinder><radius>{fields["radius"]}</radius>'
+                        f'<length>{height}</length></cylinder>')
+        colour = ' '.join(str(c) for c in fields.get('colour', OBSTACLE_COLOUR)) + ' 1'
+        shapes.append(OBSTACLE.format(index=index, x=fields['x'], y=fields['y'], z=height / 2,
+                                      yaw=radians(fields.get('yaw', 0)), geometry=geometry,
+                                      colour=colour))
+    return OBSTACLES.format(shapes='\n'.join(shapes)) if shapes else ''
 
 
 def world(name, track, pieces):
@@ -216,7 +335,7 @@ def world(name, track, pieces):
     xs = [x for x, _ in corners]
     ys = [y for _, y in corners]
     return WORLD.format(
-        name=name, walls='\n'.join(boxes),
+        name=name, walls='\n'.join(boxes), obstacles=obstacles_sdf(track),
         floor_x=(min(xs) + max(xs)) / 2, floor_y=(min(ys) + max(ys)) / 2,
         floor_size=f'{max(xs) - min(xs) + 2 * FLOOR_MARGIN:.3f} '
                    f'{max(ys) - min(ys) + 2 * FLOOR_MARGIN:.3f}')
@@ -247,6 +366,9 @@ def show(pieces, track, title):
     colours = {'left': (0.78, 0.16, 0.16), 'right': (0.24, 0.67, 0.24)}
     for side, corners in wall_boxes(pieces, track):
         axes.add_patch(plt.Polygon(corners, color=colours[side]))
+    for obstacle in track.get('obstacles', []):
+        colour = obstacle_shape(obstacle)[1].get('colour', OBSTACLE_COLOUR)
+        axes.add_patch(plt.Polygon(obstacle_outline(obstacle), color=colour))
     x, y, yaw = start_pose(track)
     fx, fy = forward(yaw)
     yellow = (0.98, 0.86, 0.16)
@@ -287,6 +409,10 @@ def draw(pieces, track, path, pixels_per_metre=100):
     colours = {'left': (200, 40, 40), 'right': (60, 170, 60)}
     for side, corners in boxes:
         canvas.polygon([pixel(x, y) for x, y in corners], fill=colours[side])
+    for obstacle in track.get('obstacles', []):
+        colour = obstacle_shape(obstacle)[1].get('colour', OBSTACLE_COLOUR)
+        canvas.polygon([pixel(x, y) for x, y in obstacle_outline(obstacle)],
+                       fill=tuple(round(255 * c) for c in colour))
     # The start: where the car is created, and where it faces.
     x, y, yaw = start_pose(track)
     fx, fy = forward(yaw)
@@ -307,7 +433,7 @@ def main():
     with open(arguments.track) as file:
         track = yaml.safe_load(file)
     pieces, end = walls(track)
-    problems = check(track, end) + check_start(track, pieces)
+    problems = check(track, end) + check_start(track, pieces) + check_obstacles(track, pieces)
     if problems:
         parser.exit(1, f'{arguments.track}:\n' + ''.join(f'  {p}\n' for p in problems))
     print(f'{arguments.track}: {len(pieces)} wall pieces')

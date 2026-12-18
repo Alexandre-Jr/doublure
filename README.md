@@ -109,7 +109,10 @@ A track is a list of segments along its centre line, in
 [`doublure_worlds/tracks/`](src/doublure_worlds/tracks/): `straight: <m>`, or
 `arc: <degrees>` (positive = left) with `radius: <m>`. It starts at the origin,
 facing +x. `start: {x, y, yaw}` (m, m, degrees) says where the car is created
-(its rear axle); without it, at the origin. See `stadium.yaml`.
+(its rear axle); without it, at the origin. `obstacles:` adds fixed boxes
+(`box: {x, y, yaw, size: [length, width, height]}`) and cylinders
+(`cylinder: {x, y, radius, height}`), at absolute positions, each with an
+optional `colour: [r, g, b]`. See `stadium.yaml` and `stadium_obstacles.yaml`.
 
 1. Copy a track: `cp src/doublure_worlds/tracks/stadium.yaml src/doublure_worlds/tracks/my_track.yaml`,
    then edit its segments.
@@ -120,8 +123,9 @@ facing +x. `start: {x, y, yaw}` (m, m, degrees) says where the car is created
    ```
 
    It stops with the reason if the track breaks a CoVAPSy rule (width, inner
-   radius), does not close, or if the start is outside the track or too near a
-   wall: fix the file until it passes. Otherwise it opens a window with the
+   radius), does not close, if the start is outside the track or too near a
+   wall, or if an obstacle is off the track or on the start: fix the file until
+   it passes. Otherwise it opens a window with the
    track in metres: zoom and pan with the toolbar; the coordinates under the
    mouse, at the bottom, help to choose the start (in yellow). `--show` needs
    matplotlib: it is in the container; on another system, install

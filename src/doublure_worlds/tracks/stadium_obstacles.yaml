@@ -1,0 +1,23 @@
+# The stadium with three fixed obstacles, to practise avoiding them.
+# Read by the track generator and by sim.launch.py (start). Metres and degrees.
+# The centre line starts at the origin, facing +x.
+
+start: {x: 0.0, y: 0.0, yaw: 0}
+
+width: 0.8                      # between the walls
+wall: {height: 0.2, thickness: 0.02}   # CoVAPSy rules: 200 mm high
+
+segments:                       # along the centre line; arc > 0 turns left
+  - straight: 2.0
+  - arc: 180
+    radius: 1.0
+  - straight: 2.0
+  - arc: 180
+    radius: 1.0
+
+# Fixed, inside the track. x, y: centre, in m; yaw in degrees (box only).
+# Optional colour: [r, g, b] from 0 to 1; default dark blue.
+obstacles:
+  - box: {x: 1.4, y: 0.15, yaw: 0, size: [0.44, 0.19, 0.15]}   # a stopped car, on the left
+  - cylinder: {x: 3.1, y: 1.0, radius: 0.08, height: 0.3}      # a post, outside of the turn
+  - box: {x: 1.0, y: 2.2, yaw: 20, size: [0.3, 0.2, 0.2]}      # askew, on the top straight
