@@ -77,7 +77,7 @@ def generate_launch_description():
              parameters=[{'config_file': bridge_file}]),
         # Splits /cmd/steering_angle between the two front wheels.
         Node(package='doublure_actuators', executable='steering',
-             parameters=[{'car_file': car_file}]),
+             parameters=[{'car_file': car_file, 'use_sim_time': True}]),
         # Turns /cmd/throttle into a torque on each wheel (motor model).
         Node(package='doublure_actuators', executable='throttle',
              parameters=[{'car_file': car_file}]),
