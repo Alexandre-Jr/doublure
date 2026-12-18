@@ -100,4 +100,13 @@
                 pitch="${camera_cfg['pitch']}"/>
   <xacro:ultrasonic name="ultrasonic_rear" parent="base_link" model="${ultrasonic_cfg['model']}"
                     x="${ultrasonic_cfg['x']}" y="${ultrasonic_cfg['y']}" z="${ultrasonic_cfg['z']}" yaw="${pi}"/>
+
+  <!-- Publishes the position and speed of every moving joint, for the actuator
+       nodes. Internal topic (sim/), not part of the contract: see bridge.yaml. -->
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher">
+      <topic>sim/joint_states</topic>
+    </plugin>
+  </gazebo>
 </robot>
