@@ -9,11 +9,13 @@ import yaml
 WHEELS = ['front_left', 'front_right', 'rear_left', 'rear_right']
 
 
-def drive_force(throttle, speed, max_force, top_speed):
+def drive_force(throttle, speed, max_force, top_speed, can_reverse):
     """Force of the whole car. The ESC never pushes against the throttle."""
     force = max_force * (throttle - speed / top_speed)
     if throttle >= 0:
         return max(force, 0)
+    if not can_reverse and speed <= 0:
+        return 0  # stopped or already backwards: the brake does not push
     return min(force, 0)
 
 
@@ -29,6 +31,8 @@ class Throttle(Node):
         self.max_force = car['drive']['max_force']
         self.top_speed = car['drive']['top_speed']
         self.throttle = 0.0  # CONTRACT.md: 0 before the first command
+        self.deadband = car['drive']['deadband']
+        self.can_reverse = False
 
         self.wheels = {
             wheel: self.create_publisher(Float64, f'sim/drive/{wheel}', 1) for wheel in WHEELS}
@@ -36,17 +40,27 @@ class Throttle(Node):
         self.create_subscription(JointState, 'sim/joint_states', self.on_joint_states, 1)
 
     def on_command(self, message):
-        """Keep the throttle, limited to [-1, 1]."""
-        self.throttle = message.data
-        self.throttle = max(self.throttle, -1)
-        self.throttle = min(self.throttle, 1)
+        """
+        Keep the throttle and the state of the ESC.
+
+        The throttle is limited to [-1, 1], and 0 inside the deadband. Like the
+        real ESC, reverse needs braking, then neutral, then negative again.
+        """
+        throttle = max(-1.0, min(message.data, 1.0))
+        if abs(throttle) <= self.deadband:
+            throttle = 0.0
+        if throttle > 0:
+            self.can_reverse = False
+        elif throttle == 0 and self.throttle < 0:
+            self.can_reverse = True
+        self.throttle = throttle
 
     def on_joint_states(self, message):
         """Torque for the current speed, at each physics update."""
         spins = [message.velocity[message.name.index(f'{wheel}_wheel_joint')]
                  for wheel in WHEELS]
         speed = sum(spins) / len(spins) * self.radius
-        force = drive_force(self.throttle, speed, self.max_force, self.top_speed)
+        force = drive_force(self.throttle, speed, self.max_force, self.top_speed, self.can_reverse)
         torque = force * self.radius / 4
         for publisher in self.wheels.values():
             publisher.publish(Float64(data=torque))
