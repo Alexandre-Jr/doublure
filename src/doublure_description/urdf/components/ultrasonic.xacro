@@ -24,5 +24,33 @@
       <child link="${name}"/>
       <origin xyz="${x} ${y} ${z}" rpy="0 0 ${yaw}"/>
     </joint>
+
+    <!-- Gazebo has no sound sensor: a small horizontal fan of laser rays, as
+         wide as the cone. A node keeps the nearest echo, as the real sensor.
+         The rays start ray_setback behind the face, inside the housing, and
+         measure from almost 0, not from range_min: Gazebo drops nearer hits,
+         and the node must see them to report "too close".
+         Internal topic (sim/), not part of the contract: see bridge.yaml. -->
+    <gazebo reference="${name}">
+      <sensor name="${name}" type="gpu_lidar">
+        <pose>${-spec['ray_setback']} 0 0 0 0 0</pose>
+        <topic>sim/${name}</topic>
+        <gz_frame_id>${name}</gz_frame_id>
+        <update_rate>${spec['rate']}</update_rate>
+        <lidar>
+          <scan>
+            <horizontal>
+              <samples>${spec['samples']}</samples>
+              <min_angle>${-spec['field_of_view']/2}</min_angle>
+              <max_angle>${spec['field_of_view']/2}</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>0.001</min>
+            <max>${spec['range_max']}</max>
+          </range>
+        </lidar>
+      </sensor>
+    </gazebo>
   </xacro:macro>
 </robot>

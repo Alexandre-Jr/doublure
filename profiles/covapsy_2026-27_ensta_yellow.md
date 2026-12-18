@@ -112,6 +112,7 @@ Contract throttle = robot `s / 3` (2024-25 code drives at s = 0.5–1.1, reverse
 | Distance read vs real distance (5–200 cm) | bias and noise: the 2024-25 code stops reversing at 15 cm | ? | |
 | Minimum range | below it: no valid reading | ~3–4 cm (SRF10 datasheet) | |
 | Maximum range | beyond it: `+inf` | ~6 m detection; 11 m listening window by default (SRF10 datasheet) | |
+| What it sends with nothing in range, and with an obstacle touching it | `no_echo`, `too_close` in `srf10.yaml` (now `+inf`, `-inf`) | ? (the firmware sends cm, -1 on an I2C timeout) | |
 | Rate | publishing rate | ~14 Hz (Arduino firmware); one SRF10 ranging takes 65 ms by default (SRF10 datasheet) | |
 
 ## 3. Behave like the real car

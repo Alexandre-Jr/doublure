@@ -3,4 +3,11 @@ size: {depth: 0.010, width: 0.032, height: 0.015}   # to check in the datasheet
 range_min: 0.04            # datasheet: 0.03 to 0.04
 range_max: 6.0             # datasheet
 rate: 14                   # Arduino firmware 2024-25 (one ranging takes 65 ms by default)
-# beam width: not known yet, needed by the simulated sensor
+field_of_view: 1.0         # [guess] rad, full width of the cone: the datasheet only draws the beam pattern
+samples: 9                 # rays of the simulated fan (not a sensor value): enough not to miss a post
+ray_setback: 0.005         # m, the rays start this far behind the face (not a sensor value): inside
+                           # the housing, so they still hit a wall touching the face; less than the depth
+# What the sensor sends when it cannot measure. For now the ROS convention
+# (REP 117); replace with what the real sensor sends once seen on the car.
+no_echo: .inf              # nothing within range_max
+too_close: -.inf           # an obstacle nearer than range_min

@@ -5,7 +5,7 @@
      Vehicle-specific data (sensor models, rates, limits, calibrations)
      lives in the vehicle profiles, in profiles/. -->
 
-**Version:** 0.2 (draft)
+**Version:** 0.3 (draft)
 
 ## Sensors (simulator → robot)
 
@@ -14,7 +14,7 @@
 | LiDAR | /scan | sensor_msgs/LaserScan | m (ranges), rad (angles) | Raw scan, as a real LiDAR driver would publish it. `frame_id: laser`. Angle 0 = vehicle forward, counter-clockwise positive (REP 103). Invalid reading = `inf` or outside `[range_min, range_max]`. The robot side does all preprocessing. |
 | Camera | /camera/image_raw | sensor_msgs/Image | pixels | Raw image; colour detection is done on the robot side. Encoding `rgb8`. Upright image (first row = top of the scene). `frame_id: camera_optical`. The robot side must cope with no image having arrived yet. |
 | Speed encoder | /encoder/angular_speed | std_msgs/Float32 | rad/s | Angular speed of the shaft the encoder is mounted on, taken from that shaft rotation (not from the chassis motion: a wheel spinning against a wall reads > 0). Always ≥ 0 (no direction: reversing reads as positive). 0 below the minimum measurable speed. The robot side converts to linear speed. |
-| Rear ultrasonic | /ultrasonic/rear | sensor_msgs/Range | m | Pointing backwards, `frame_id: ultrasonic_rear`, `radiation_type: ULTRASOUND`. Nothing detected = `+inf`, error = `NaN` (REP 117). |
+| Rear ultrasonic | /ultrasonic/rear | sensor_msgs/Range | m | Pointing backwards, `frame_id: ultrasonic_rear`, `radiation_type: ULTRASOUND`. Nothing detected = `+inf`, obstacle nearer than `min_range` = `-inf`, error = `NaN` (REP 117). |
 | Battery voltage | /battery | sensor_msgs/BatteryState | V | Only the `voltage` field is required; other fields may be `NaN`. |
 
 ## Commands (robot → simulator)
@@ -54,5 +54,6 @@
 
 ## Changelog
 
+- 0.3: Rear ultrasonic: an obstacle nearer than `min_range` reads `-inf` (was undefined: a car touching a wall read as nothing detected).
 - 0.2: Camera images use `frame_id: camera_optical` (was `camera`), a new frame with the image axes of REP 103.
 - 0.1: First draft: sensors (LiDAR, camera, speed encoder, rear ultrasonic, battery voltage), commands (steering angle, throttle) and general conventions (frames, angles, units, time, QoS, commands, topics). Vehicle-specific data lives in `profiles/`.
