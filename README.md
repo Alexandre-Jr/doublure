@@ -36,6 +36,7 @@ simulated car or the real one.
     simulate, computed from the state of the simulated car.
   - [`doublure_bringup`](src/doublure_bringup/): the launch files that put a car
     in a world.
+  - [`doublure_teleop`](src/doublure_teleop/): drive the car by hand.
 - [`docker/`](docker/): the development container.
 - [`scripts/`](scripts/): build and clean the workspace.
 
@@ -102,6 +103,20 @@ ros2 launch doublure_bringup sim.launch.py
 To add a car or a track, add its file and build once. After editing a car,
 launch again: no rebuild is needed. After editing a track, build again: the
 build generates its world (except for a change of `start` alone).
+
+### Drive the car by hand
+
+With the simulation running, in another terminal (`docker/run.sh` again with
+Docker):
+
+```bash
+ros2 run doublure_teleop keyboard
+```
+
+Click on its window, then hold the arrow keys: up to go forward, down to brake
+and reverse, left and right to steer. Two sliders set the force and the
+steering angle of the keys. The car gets no throttle once the keys are
+released, the window loses the keyboard or it closes.
 
 ### Add a race track
 
