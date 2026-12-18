@@ -51,7 +51,7 @@ drive:
   max_force: 15.0          # [guess] N, whole car, stopped, throttle 1: measure the start acceleration
   top_speed: 8.0           # [guess] m/s, throttle 1, no load: measure on the stand (stock TT02 with a 540)
   deadband: 0.05           # [guess] the ESC ignores smaller throttles: find the smallest one that moves the car
-  reverse_delay: 0.06      # s, negative throttle to reverse: brake and neutral, 0.03 s each (2024-25 interface_motor.py)
+  reverse_delay: 0.06      # [guess] s, negative throttle to reverse: the waits of the 2024-25 motor driver; measure on the car
 
 # Optical speed encoder: one fork sensor reads the holes of a drilled gear of the
 # drivetrain (CoVAPSy kit items 15, 23, 24; final report 23-24), so it turns with
