@@ -1,8 +1,9 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <!-- A wheel turning around its y axis: positive = car moving forward.
-       x, y: wheel centre, relative to the parent. z: height of the centre. -->
-  <xacro:macro name="wheel" params="name parent x y z radius width mass">
+       x, y: wheel centre, relative to the parent. z: height of the centre.
+       friction: torque lost in the axle and drivetrain, at the wheel. -->
+  <xacro:macro name="wheel" params="name parent x y z radius width mass friction">
     <link name="${name}">
       <xacro:cylinder_inertial mass="${mass}" radius="${radius}" length="${width}" rpy="${pi/2} 0 0"/>
       <visual>
@@ -22,7 +23,18 @@
       <child link="${name}"/>
       <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
       <axis xyz="0 1 0"/>
+      <dynamics friction="${friction}"/>
     </joint>
+
+    <!-- Applies to this wheel the torque received, like the motor through the
+         drivetrain (the TT02 drives all four wheels). Gazebo fixes the topic:
+         /model/<model>/joint/<name>_joint/cmd_force; see bridge.yaml. -->
+    <gazebo>
+      <plugin filename="gz-sim-apply-joint-force-system"
+              name="gz::sim::systems::ApplyJointForce">
+        <joint_name>${name}_joint</joint_name>
+      </plugin>
+    </gazebo>
   </xacro:macro>
 
   <!-- Simulation choices, not parts of the car. -->
@@ -35,9 +47,10 @@
        max_left, max_right: limits of the virtual centre wheel (bicycle model).
        The Ackermann formula gives the limits of this wheel: the inner wheel of
        a turn steers more than the outer one.
-       max_speed, max_torque: of the servo, at the wheel. -->
+       max_speed, max_torque: of the servo, at the wheel.
+       friction: of the wheel, see the wheel macro. -->
   <xacro:macro name="steered_wheel"
-               params="side wheelbase y radius width mass knuckle_mass max_left max_right max_speed max_torque">
+               params="side wheelbase y radius width mass friction knuckle_mass max_left max_right max_speed max_torque">
     <!-- No shape, but Gazebo drops a moving link without mass. The size only
          gives a sensible inertia to that small mass. -->
     <link name="front_${side}_steering">
@@ -55,7 +68,8 @@
     </joint>
 
     <xacro:wheel name="front_${side}_wheel" parent="front_${side}_steering"
-                 x="0" y="0" z="0" radius="${radius}" width="${width}" mass="${mass}"/>
+                 x="0" y="0" z="0" radius="${radius}" width="${width}" mass="${mass}"
+                 friction="${friction}"/>
 
     <!-- Turns this wheel to the angle received on the topic, like a servo.
          Internal topic (sim/), not part of the contract: see bridge.yaml. -->

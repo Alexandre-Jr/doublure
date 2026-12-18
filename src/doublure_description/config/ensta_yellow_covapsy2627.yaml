@@ -41,6 +41,13 @@ steering:
   max_speed: 5.0           # [guess] rad/s, fastest turn of the wheels (servo)
   max_torque: 0.5          # [guess] N m, strongest push of the servo on a wheel
 
+# Motor, ESC and drivetrain: the TT02 drives all four wheels.
+drive:
+  # Torque each wheel loses to its axle, the drivetrain and the tyre (rolling
+  # resistance): 2 % of the weight, shared by the 4 wheels. Measure the
+  # stopping distance at throttle 0 to replace it.
+  friction: 0.005          # [guess] N m, at each wheel
+
 lidar:
   model: rplidar_a2m12     # a file in components/lidar/
   x: 0.21                  # [official]

@@ -7,6 +7,7 @@
 
   <xacro:property name="wheels" value="${cfg['wheels']}"/>
   <xacro:property name="steering" value="${cfg['steering']}"/>
+  <xacro:property name="drive" value="${cfg['drive']}"/>
   <xacro:property name="lidar_cfg" value="${cfg['lidar']}"/>
   <xacro:property name="camera_cfg" value="${cfg['camera']}"/>
   <xacro:property name="ultrasonic_cfg" value="${cfg['ultrasonic_rear']}"/>
@@ -74,19 +75,21 @@
 
   <xacro:wheel name="rear_left_wheel" parent="base_link"
                x="0" y="${wheels['track_rear']/2}" z="${wheels['radius']}"
-               radius="${wheels['radius']}" width="${wheels['width']}" mass="${wheels['mass']}"/>
+               radius="${wheels['radius']}" width="${wheels['width']}" mass="${wheels['mass']}"
+               friction="${drive['friction']}"/>
   <xacro:wheel name="rear_right_wheel" parent="base_link"
                x="0" y="${-wheels['track_rear']/2}" z="${wheels['radius']}"
-               radius="${wheels['radius']}" width="${wheels['width']}" mass="${wheels['mass']}"/>
+               radius="${wheels['radius']}" width="${wheels['width']}" mass="${wheels['mass']}"
+               friction="${drive['friction']}"/>
 
   <xacro:steered_wheel side="left" wheelbase="${cfg['wheelbase']}" y="${wheels['track_front']/2}"
                        radius="${wheels['radius']}" width="${wheels['width']}"
-                       mass="${wheels['mass']}" knuckle_mass="${knuckle_mass}"
+                       mass="${wheels['mass']}" friction="${drive['friction']}" knuckle_mass="${knuckle_mass}"
                        max_left="${steering['max_left']}" max_right="${steering['max_right']}"
                        max_speed="${steering['max_speed']}" max_torque="${steering['max_torque']}"/>
   <xacro:steered_wheel side="right" wheelbase="${cfg['wheelbase']}" y="${-wheels['track_front']/2}"
                        radius="${wheels['radius']}" width="${wheels['width']}"
-                       mass="${wheels['mass']}" knuckle_mass="${knuckle_mass}"
+                       mass="${wheels['mass']}" friction="${drive['friction']}" knuckle_mass="${knuckle_mass}"
                        max_left="${steering['max_left']}" max_right="${steering['max_right']}"
                        max_speed="${steering['max_speed']}" max_torque="${steering['max_torque']}"/>
 
