@@ -357,12 +357,11 @@ def wall_boxes(pieces, track):
     return boxes
 
 
-def show(pieces, track, title):
-    """Open a window with the track seen from above: zoom, pan, mouse coordinates."""
-    import matplotlib.pyplot as plt  # only for the window: the build does not need it
+def picture(pieces, track, title):
+    """Return a matplotlib figure of the track seen from above, in metres."""
+    import matplotlib.pyplot as plt  # only for the pictures: the build does not need it
 
     figure, axes = plt.subplots()
-    figure.canvas.manager.set_window_title(title)
     axes.set_facecolor((0.43, 0.43, 0.46))  # floor
     colours = {'left': (0.78, 0.16, 0.16), 'right': (0.24, 0.67, 0.24)}
     for side, corners in wall_boxes(pieces, track):
@@ -384,49 +383,14 @@ def show(pieces, track, title):
     axes.set_xlabel('x (m)')
     axes.set_ylabel('y (m)')
     axes.set_title(f'{title}: red = left wall, green = right wall, yellow = start')
-    plt.show()
-
-
-def draw(pieces, track, path, pixels_per_metre=100):
-    """Draw the walls seen from above, to check a track without Gazebo."""
-    from PIL import Image, ImageDraw  # only for the drawing: the build does not need it
-
-    boxes = wall_boxes(pieces, track)
-
-    # The image covers every corner, with a margin.
-    xs = [x for _, corners in boxes for x, _ in corners]
-    ys = [y for _, corners in boxes for _, y in corners]
-    margin = 0.2
-    x_min, x_max = min(xs) - margin, max(xs) + margin
-    y_min, y_max = min(ys) - margin, max(ys) + margin
-
-    def pixel(x, y):
-        """Pixel of a point: columns to the right, rows down from the top."""
-        return ((x - x_min) * pixels_per_metre, (y_max - y) * pixels_per_metre)
-
-    size = pixel(x_max, y_min)
-    image = Image.new('RGB', (round(size[0]), round(size[1])), (110, 110, 118))  # floor
-    canvas = ImageDraw.Draw(image)
-    colours = {'left': (200, 40, 40), 'right': (60, 170, 60)}
-    for side, corners in boxes:
-        canvas.polygon([pixel(x, y) for x, y in corners], fill=colours[side])
-    for obstacle in track.get('obstacles', []):
-        colour = obstacle_shape(obstacle)[1].get('colour', OBSTACLE_COLOUR)
-        canvas.polygon([pixel(x, y) for x, y in obstacle_outline(obstacle)],
-                       fill=tuple(round(255 * c) for c in colour))
-    # The start: where the car is created, and where it faces.
-    x, y, yaw = start_pose(track)
-    fx, fy = forward(yaw)
-    canvas.line([pixel(x, y), pixel(x + 0.3 * fx, y + 0.3 * fy)], fill=(250, 220, 40), width=3)
-    canvas.ellipse([pixel(x - 0.05, y + 0.05), pixel(x + 0.05, y - 0.05)], fill=(250, 220, 40))
-    image.save(path)
+    return figure
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('track', help='track file (tracks/<name>.yaml)')
     parser.add_argument('--world', help='write the Gazebo world to this .sdf file')
-    parser.add_argument('--picture', help='draw the track seen from above to this .png file')
+    parser.add_argument('--picture', help='save the track seen from above to this .png file')
     parser.add_argument('--show', action='store_true',
                         help='open a window with the track seen from above')
     arguments = parser.parse_args()
@@ -442,10 +406,18 @@ def main():
         name = os.path.splitext(os.path.basename(arguments.track))[0]
         with open(arguments.world, 'w') as file:
             file.write(world(name, track, pieces))
-    if arguments.picture:
-        draw(pieces, track, arguments.picture)
-    if arguments.show:
-        show(pieces, track, os.path.basename(arguments.track))
+    if arguments.picture or arguments.show:
+        import matplotlib
+        if not arguments.show:
+            matplotlib.use('Agg')  # no window: works without a screen
+        import matplotlib.pyplot as plt
+        title = os.path.basename(arguments.track)
+        figure = picture(pieces, track, title)
+        if arguments.picture:
+            figure.savefig(arguments.picture, dpi=150)
+        if arguments.show:  # zoom, pan, mouse coordinates
+            figure.canvas.manager.set_window_title(title)
+            plt.show()
 
 
 if __name__ == '__main__':

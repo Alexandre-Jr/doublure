@@ -127,9 +127,7 @@ optional `colour: [r, g, b]`. See `stadium.yaml` and `stadium_obstacles.yaml`.
    wall, or if an obstacle is off the track or on the start: fix the file until
    it passes. Otherwise it opens a window with the
    track in metres: zoom and pan with the toolbar; the coordinates under the
-   mouse, at the bottom, help to choose the start (in yellow). `--show` needs
-   matplotlib: it is in the container; on another system, install
-   `python3-matplotlib`.
+   mouse, at the bottom, help to choose the start (in yellow).
 3. Build, then launch it: the build turns every track into a world of the same name.
    A change of `start` alone needs no build: the launch reads it from the file.
 
@@ -140,7 +138,8 @@ optional `colour: [r, g, b]`. See `stadium.yaml` and `stadium_obstacles.yaml`.
 
 Other options: `--picture <file>.png` saves the same view as an image (no screen
 needed, e.g. to share it), `--world <file>.sdf` writes the world by hand, and
-`--help` lists them all.
+`--help` lists them all. `--show` and `--picture` need matplotlib: it is in the
+container; on another system, install `python3-matplotlib`.
 
 ### See the car model
 
