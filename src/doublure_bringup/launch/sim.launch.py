@@ -55,4 +55,7 @@ def generate_launch_description():
         # Publishes /ultrasonic/rear: the nearest echo of the simulated cone.
         Node(package='doublure_sensors', executable='ultrasonic',
              parameters=[{'car_file': car_file}]),
+        # Publishes /battery: a constant voltage, stamped with the simulation time.
+        Node(package='doublure_sensors', executable='battery',
+             parameters=[{'car_file': car_file, 'use_sim_time': True}]),
     ])

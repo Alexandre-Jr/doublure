@@ -6,7 +6,7 @@
   <description>
     Simulated sensors that Gazebo does not provide: they read the state of the
     simulated car and publish what the real sensor would (the speed encoder,
-    the nearest echo of the ultrasonic sensor).
+    the nearest echo of the ultrasonic sensor, the battery voltage).
   </description>
   <maintainer email="158350079+Alexandre-Jr@users.noreply.github.com">Alexandre Minoru Ishi Junior</maintainer>
   <license>Apache-2.0</license>

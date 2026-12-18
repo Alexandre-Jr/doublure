@@ -81,6 +81,12 @@ camera:
   height: 120              # pixels, same
   rate: 30                 # [guess] Hz, picamera2 preview default: measure on the car
 
+# Drive battery: NiMH 7.2 V (tutorial 25-26). The 2024-25 code only shows the
+# voltage, so a constant one is enough for now.
+battery:
+  voltage: 7.8             # [guess] V, between 8.2 full and 7.3 minimum (tutorial 25-26)
+  rate: 14.0               # Hz, sent with the encoder speed (Arduino firmware)
+
 ultrasonic_rear:           # points backwards
   model: srf10             # a file in components/ultrasonic/ (final report 23-24)
   x: -0.10                 # [guess] on the rear bumper
