@@ -1,6 +1,7 @@
 # The only place where ROS and Gazebo are wired: each item copies one topic.
 # Contract topics (names and types in CONTRACT.md) and internal topics (sim/:
 # used by the simulator only, may change at any time).
+# Gazebo topics under /model/car/ follow the model name given in sim.launch.py.
 - ros_topic_name: /scan
   gz_topic_name: /scan
   ros_type_name: sensor_msgs/msg/LaserScan
@@ -21,3 +22,23 @@
   ros_type_name: sensor_msgs/msg/JointState
   gz_type_name: gz.msgs.Model
   direction: GZ_TO_ROS
+- ros_topic_name: /sim/drive/front_left
+  gz_topic_name: /model/car/joint/front_left_wheel_joint/cmd_force
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /sim/drive/front_right
+  gz_topic_name: /model/car/joint/front_right_wheel_joint/cmd_force
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /sim/drive/rear_left
+  gz_topic_name: /model/car/joint/rear_left_wheel_joint/cmd_force
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ
+- ros_topic_name: /sim/drive/rear_right
+  gz_topic_name: /model/car/joint/rear_right_wheel_joint/cmd_force
+  ros_type_name: std_msgs/msg/Float64
+  gz_type_name: gz.msgs.Double
+  direction: ROS_TO_GZ

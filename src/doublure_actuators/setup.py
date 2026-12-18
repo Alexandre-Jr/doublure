@@ -24,7 +24,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'steering = doublure_actuators.steering:main'
+            'steering = doublure_actuators.steering:main',
+            'throttle = doublure_actuators.throttle:main',
         ],
     },
 )
