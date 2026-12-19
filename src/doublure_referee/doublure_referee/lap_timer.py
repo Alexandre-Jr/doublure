@@ -6,7 +6,7 @@ from doublure_referee.finish_line import crossing, make_line
 from nav_msgs.msg import Odometry
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import Float32
+from std_msgs.msg import Empty, Float32
 import yaml
 
 
@@ -35,6 +35,7 @@ class LapTimer(Node):
 
         self.publisher = self.create_publisher(Float32, 'sim/lap_time', 10)
         self.create_subscription(Odometry, 'sim/car_state', self.on_car_state, 10)
+        self.create_subscription(Empty, 'sim/car_reset', self.on_car_reset, 10)
 
     def on_car_state(self, message):
         """Look for a crossing between the last position of the front and this one."""
@@ -55,6 +56,12 @@ class LapTimer(Node):
             # The time of the simulation: right even if Gazebo runs slowly.
             stamp = message.header.stamp
             self.on_lap(stamp.sec + stamp.nanosec * 1e-9)
+
+    def on_car_reset(self, message):
+        """Forget the lap in progress: the jump to the start is not a crossing."""
+        self.before = None
+        self.lap_start = None
+        self.owed = 0
 
     def on_lap(self, time):
         """End the lap, if there is one, and start the next."""

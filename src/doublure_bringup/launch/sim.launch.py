@@ -19,6 +19,8 @@ def create_car(context):
     """
     Create the car at the start of the track: its start field, or the origin.
 
+    Also start the node that puts it back there, on /sim/reset.
+
     A function, not a plain Node: it needs the value of world:= to find the
     track file, and that value is only known when the launch runs.
     """
@@ -29,12 +31,19 @@ def create_car(context):
     if os.path.exists(track_file):
         with open(track_file) as file:
             start = yaml.safe_load(file).get('start', {})
-    x, y = start.get('x', 0.0), start.get('y', 0.0)
+    x, y = float(start.get('x', 0.0)), float(start.get('y', 0.0))
     yaw = radians(start.get('yaw', 0.0))
     # Reads /robot_description and creates the car, 5 cm above the ground.
     return [Node(package='ros_gz_sim', executable='create',
                  arguments=['-topic', '/robot_description', '-name', 'car',
-                            '-x', str(x), '-y', str(y), '-z', '0.05', '-Y', str(yaw)])]
+                            '-x', str(x), '-y', str(y), '-z', '0.05', '-Y', str(yaw)]),
+            Node(package='doublure_reset', executable='reset', output='screen',
+                 parameters=[{'world': world, 'x': x, 'y': y, 'yaw': yaw,
+                              'use_sim_time': True}]),
+            # The services of Gazebo that the reset uses; their names contain the world.
+            Node(package='ros_gz_bridge', executable='parameter_bridge', name='reset_bridge',
+                 arguments=[f'/world/{world}/remove@ros_gz_interfaces/srv/DeleteEntity',
+                            f'/world/{world}/create@ros_gz_interfaces/srv/SpawnEntity'])]
 
 
 def generate_launch_description():
