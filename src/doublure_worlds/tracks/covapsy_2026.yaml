@@ -9,25 +9,16 @@
 # It gives cars of 0.40 to 0.47 m. To measure: any real length of the track.
 # [guess] top left corner of the island: hidden by the arch and two people.
 # [guess] red on the left side of the island: that face is not seen on the photo.
-# Not here: the wooden arch over the track, at the finish line.
+# Not here: the wooden arch over the track, at the finish line, and the starting
+# grid painted on the left straight.
 # Raced counter-clockwise here: red island on the left, as the rules ask and as
 # on the other tracks. The cars on the photo go the other way.
 
 start: {x: 0.65, y: 8.00, yaw: -90}   # before the finish line, going down the left straight
 
 markings:
-  # The first one is the finish line, for the lap timer. [guess] not seen on the
-  # photo: under the arch.
+  # The finish line. [guess] not seen on the photo: under the arch.
   - line: {from: [0.05, 7.30], to: [1.25, 7.30], width: 0.02}
-  # The starting grid of the photo, for cars going up: only painted here
-  - line: {from: [0.17, 6.84], to: [0.45, 6.84], width: 0.04}   # right end hidden by a car
-  - line: {from: [0.84, 6.26], to: [1.12, 6.26], width: 0.04}   # left end hidden by a car
-  - line: {from: [0.16, 5.58], to: [0.45, 5.58], width: 0.04}
-  - line: {from: [0.84, 4.88], to: [1.06, 4.88], width: 0.04}
-  - line: {from: [0.23, 4.22], to: [0.53, 4.22], width: 0.04}
-  - line: {from: [0.77, 3.50], to: [1.06, 3.50], width: 0.04}
-  - line: {from: [0.20, 2.82], to: [0.48, 2.82], width: 0.04}
-  - line: {from: [0.89, 2.16], to: [1.09, 2.16], width: 0.04}
 
 wall: {height: 0.2, thickness: 0.1}   # height: CoVAPSy rules; thickness: from the photo
 
