@@ -58,7 +58,8 @@ def lower_body(car, paint, trim, nose_drop):
                 (rear, hood - 0.008), (rear, sill + 0.02)]
     paint.extrude(profile, lambda z: -side(z), side)
     # Dark inside, so that nobody sees through the arches.
-    trim.box((rear + 0.012, nose - 0.012), (-0.050, 0.050), (low, hood - 0.015))
+    trim.box((rear + 0.012, nose - 0.012), (-0.050, 0.050),
+             (low, min(hood - 0.015, nose_top - 0.002)))
 
     # The flares around the arches, as wide as the car is allowed to be.
     for x, track in zip(axles, (wheels['track_rear'], wheels['track_front'])):
