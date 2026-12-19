@@ -37,6 +37,7 @@ simulated car or the real one.
   - [`doublure_bringup`](src/doublure_bringup/): the launch files that put a car
     in a world.
   - [`doublure_teleop`](src/doublure_teleop/): drive the car by hand.
+  - [`doublure_referee`](src/doublure_referee/): watches the race (optional).
 - [`docker/`](docker/): the development container.
 - [`scripts/`](scripts/): build and clean the workspace.
 
@@ -100,6 +101,7 @@ ros2 launch doublure_bringup sim.launch.py
 | `car:=` | a file of [`doublure_description/config/`](src/doublure_description/config/), without `.yaml` | `ensta_yellow_covapsy2627` |
 | `world:=` | a track of [`doublure_worlds/tracks/`](src/doublure_worlds/tracks/), without `.yaml`: `stadium`, `stadium_obstacles`, `covapsy_2025`, `covapsy_2025_obstacles` | `stadium` |
 | `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
+| `referee:=` | `true`: times the laps, shows them in the terminal and publishes `/sim/lap_time` | `false` |
 
 To add a car or a track, add its file and build once. After editing a car,
 launch again: no rebuild is needed, except to redraw its body after a change of
