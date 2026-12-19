@@ -5,7 +5,7 @@
      Vehicle-specific data (sensor models, rates, limits, calibrations)
      lives in the vehicle profiles, in profiles/. -->
 
-**Version:** 0.4 (draft)
+**Version:** 0.5 (draft)
 
 ## Sensors (simulator → robot)
 
@@ -29,7 +29,7 @@
 - **Coordinate frames:** Vehicle axes follow REP 103: x forward, y left, z up. The vehicle frame is `base_link` (REP 105), with its origin at the centre of the rear axle, on the ground (z = 0). Sensor frames (`laser`, `camera`, `ultrasonic_rear`) are children of `base_link`. `laser` and `camera` have x forward, like the vehicle; `ultrasonic_rear` has x backwards, the direction it measures. The camera has a second frame, `camera_optical`, child of `camera`: same position, with the image axes of REP 103 (x right, y down, z forward). The simulator publishes their mounting poses on `/tf_static`; the robot side may ignore them.
 - **Angles:** rad, counter-clockwise positive seen from above, 0 = vehicle forward.
 - **Units:** SI everywhere (m, s, rad, rad/s, V). Explicit exceptions: throttle (dimensionless) and images (pixels).
-- **Time:** The simulator runs at real-time factor 1.0, because the robot side may rely on the system clock (wall time). `header.stamp` is simulation time, also published on `/clock` (rosgraph_msgs/Clock): robot code that times its pauses and timeouts with `/clock` behaves the same when the simulator falls behind real time. `std_msgs/Float32` has no header: for those topics, the reception time is the measurement time.
+- **Time:** The simulator aims at real-time factor 1.0 but may run slower. `header.stamp` is simulation time, also published on `/clock` (rosgraph_msgs/Clock). The robot side must time its pauses, timeouts and loops with `/clock`, not with the system clock (wall time). `std_msgs/Float32` has no header: for those topics, the reception time is the measurement time.
 - **Rates and sensor parameters:** Defined by the vehicle profiles in `profiles/`, not by this contract. The robot side must not depend on an exact rate, resolution or range.
 - **QoS:** Every publisher uses `RELIABLE`, `KEEP_LAST 1`, `VOLATILE` (compatible with any subscriber; only the latest value matters). Exception: `/tf_static` uses `TRANSIENT_LOCAL`, as ROS requires.
 - **Commands:** No fixed rate: the robot publishes when it decides. The last value received stays applied until a new one arrives, like a real PWM signal. Before the first command, steering = 0 and throttle = 0.
@@ -43,17 +43,18 @@
 - **Commands are physical quantities, not PWM:** the brain says what it wants; turning that into PWM (calibration, ESC reverse sequence) is driver code and depends on the hardware. Cost: the robot's PWM calibration is not tested in simulation.
 - **Throttle is an open-loop effort, not a speed:** a servo guarantees an angle (closed loop inside), an ESC does not guarantee a speed (it depends on battery, friction, slope). A command in m/s needs a speed controller on the robot side; add one before adding a m/s topic.
 - **The encoder measures its own shaft, not the chassis:** a wheel spinning against a wall must read > 0, as on the real car; robot code may detect crashes from "motor pushes, encoder reads ~0".
-- **Real-time factor 1.0:** robot code may use the system clock and blocking loops; a faster or slower simulation would change its behaviour. A heavy world can still fall below 1.0: `/clock` lets the robot code avoid the problem.
+- **`/clock`, not the system clock:** the real-time factor depends on the PC, the world and the number of cars, so it cannot be promised. With `/clock`, a pause of 1 s lasts 1 s for the simulated car at any speed. One effect remains: the computing time of the robot code is not slowed down, so below 1.0 the robot reacts a little faster than it would in reality.
 
 ## Open questions
 
 <!-- Questions about the contract or the simulator itself.
      Questions about a specific car go in its profile. -->
 
-- **Simulation PC:** Can it keep a real-time factor of 1.0 with the camera enabled?
+- **Real-time factor:** How low can it fall before the computing time of the robot code makes the results too optimistic?
 
 ## Changelog
 
+- 0.5: The robot side must use `/clock` for its timing; a real-time factor of 1.0 is a goal, no longer a promise.
 - 0.4: `/clock` (simulation time) is part of the contract; it was already published.
 - 0.3: Rear ultrasonic: an obstacle nearer than `min_range` reads `-inf` (was undefined: a car touching a wall read as nothing detected).
 - 0.2: Camera images use `frame_id: camera_optical` (was `camera`), a new frame with the image axes of REP 103.
