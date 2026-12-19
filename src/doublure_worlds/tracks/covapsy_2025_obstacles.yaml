@@ -1,0 +1,56 @@
+# The track of the 2025 CoVAPSy race with five fixed obstacles, to practise
+# avoiding them. Read by the track generator and by sim.launch.py (start).
+# Metres and degrees.
+#
+# Same walls, start and marking as covapsy_2025.yaml, which says how they were
+# traced: change both files together. The obstacles are invented, not from the race.
+# Raced counter-clockwise here: red island on the left.
+
+start: {x: 0.84, y: 6.12, yaw: -90}   # on the long left straight, going down
+
+markings:
+  - line: {from: [0.07, 5.62], to: [1.57, 5.62], width: 0.05}   # line seen on the photo
+
+wall: {height: 0.2, thickness: 0.03}   # CoVAPSy rules: 200 mm high
+
+walls:                          # each: a closed polygon, [x, y, turn radius] at each corner (m)
+  - colour: green               # the outer wall, painted on the inside
+    paint: inside
+    corners:
+      - [ 0.05, 10.03, 0.42]   # top left
+      - [ 4.93,  9.86, 0.42]   # top right of the upper part
+      - [ 4.95,  5.83, 0.42]   # neck of the keyhole
+      - [ 3.80,  5.83, 0.57]   # keyhole: as round as it fits
+      - [ 3.80,  4.66, 0.57]
+      - [ 5.40,  4.66, 0.57]
+      - [ 5.40,  6.82, 0.42]   # out of the keyhole, along the top
+      - [ 8.87,  6.48, 0.42]   # top right
+      - [ 8.91,  1.53, 0.42]   # bottom right
+      - [ 7.00,  1.51, 0.42]   # S bend
+      - [ 6.98,  0.27, 0.42]
+      - [ 0.00,  0.00, 0.42]   # bottom left
+  - colour: red                 # the island, painted on the outside
+    paint: outside
+    corners:
+      - [ 1.62,  8.41, 0.42]   # top left
+      - [ 3.38,  8.41, 0.51]   # the knob: as round as it fits
+      - [ 3.38,  7.36, 0.51]
+      - [ 2.25,  7.36, 0.42]   # down the inner side of the strip
+      - [ 2.25,  2.97, 0.42]
+      - [ 6.12,  3.01, 0.42]   # up the left of the small loop
+      - [ 6.12,  5.29, 0.42]
+      - [ 7.70,  5.29, 0.42]
+      - [ 7.70,  3.04, 0.42]
+      - [ 6.23,  3.04, 0.42]   # S bend, down
+      - [ 6.19,  1.89, 0.42]
+      - [ 1.58,  1.84, 0.42]   # bottom left of the strip
+
+# Fixed, inside the track, in the order the car meets them. Each leaves at
+# least 0.7 m free on one side. x, y: centre, in m; yaw in degrees (box only).
+# Optional colour: [r, g, b] from 0 to 1; default dark blue.
+obstacles:
+  - box: {x: 0.5, y: 3.6, yaw: -90, size: [0.44, 0.19, 0.15]}   # a stopped car, on the right of the long straight
+  - box: {x: 3.8, y: 1.4, yaw: 0, size: [0.44, 0.19, 0.15]}     # a stopped car, on the left of the bottom straight
+  - cylinder: {x: 8.55, y: 4.2, radius: 0.08, height: 0.3}      # a post, on the right of the right straight
+  - box: {x: 4.6, y: 3.5, yaw: 20, size: [0.3, 0.2, 0.2]}       # askew, below the keyhole
+  - box: {x: 2.6, y: 9.5, yaw: 180, size: [0.44, 0.19, 0.15]}   # a stopped car, on the right of the top straight
