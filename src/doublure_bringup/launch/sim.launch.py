@@ -6,6 +6,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.conditions import IfCondition
 from launch.substitutions import (Command, IfElseSubstitution, LaunchConfiguration,
                                   PathJoinSubstitution)
 from launch_ros.actions import Node
@@ -49,6 +50,9 @@ def generate_launch_description():
         [FindPackageShare('doublure_description'), 'config',
          [LaunchConfiguration('car'), '.yaml']])
 
+    track_file = PathJoinSubstitution(
+        [FindPackageShare('doublure_worlds'), 'tracks', [LaunchConfiguration('world'), '.yaml']])
+
     robot_description = ParameterValue(
         Command(['xacro ', xacro_file, ' car:=', LaunchConfiguration('car')]),
         value_type=str)
@@ -63,6 +67,9 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'gui', default_value='true', choices=['true', 'false'],
             description='false: no Gazebo window, the simulation is the same'),
+        DeclareLaunchArgument(
+            'referee', default_value='false', choices=['true', 'false'],
+            description='true: time the laps'),
         # Gazebo with the world; -r starts the physics at once, -s only the server.
         IncludeLaunchDescription(gz_launch, launch_arguments={
             'gz_args': [IfElseSubstitution(LaunchConfiguration('gui'), '-r ', '-s -r '), world],
@@ -90,4 +97,8 @@ def generate_launch_description():
         # Publishes /battery: a constant voltage, stamped with the simulation time.
         Node(package='doublure_sensors', executable='battery',
              parameters=[{'car_file': car_file, 'use_sim_time': True}]),
+        # Optional: times the laps, shows them here and publishes /sim/lap_time.
+        Node(package='doublure_referee', executable='lap_timer', output='screen',
+             parameters=[{'car_file': car_file, 'track_file': track_file}],
+             condition=IfCondition(LaunchConfiguration('referee'))),
     ])
