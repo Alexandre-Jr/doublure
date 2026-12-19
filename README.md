@@ -99,7 +99,7 @@ ros2 launch doublure_bringup sim.launch.py
 
 | Argument | Chooses | Default |
 | --- | --- | --- |
-| `car:=` | a file of [`doublure_description/config/`](src/doublure_description/config/), without `.yaml`: `ensta_yellow_covapsy2627`, `ensta_blue_covapsy2627`, `marquinhos` (a parody) | `ensta_yellow_covapsy2627` |
+| `car:=` | a file of [`doublure_description/config/`](src/doublure_description/config/), without `.yaml`: `ensta_yellow_covapsy2627`, `ensta_blue_covapsy2627`, `marquinhos` (a parody), `generic` (a plain car of no team) | `ensta_yellow_covapsy2627` |
 | `world:=` | a track of [`doublure_worlds/tracks/`](src/doublure_worlds/tracks/), without `.yaml`: `stadium`, `stadium_obstacles`, `covapsy_2023`, `covapsy_2024`, `covapsy_2025`, `covapsy_2025_obstacles`, `covapsy_2026` | `stadium` |
 | `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
 | `referee:=` | `true`: times the laps, shows them in the terminal and publishes `/sim/lap_time` | `false` |
@@ -112,7 +112,8 @@ for a change of `start` alone).
 In a car file, `look: {body: <name>}` chooses how the car is drawn: a file of
 [`scripts/bodies/`](src/doublure_description/scripts/bodies/). Two cars can share
 one; a car with a look of its own needs a new file there. It only changes what is
-seen: the sizes, the masses and the collisions come from the car file.
+seen: the sizes, the masses and the collisions come from the car file. `generic`
+fits any size.
 
 ### Drive the car by hand
 
