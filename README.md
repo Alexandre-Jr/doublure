@@ -118,11 +118,11 @@ Docker):
 ros2 run doublure_teleop keyboard
 ```
 
-Tick **Drive with the keys**, then hold the arrow keys or WASD: up to go forward,
-down to brake and reverse, left and right to steer. While it is not ticked, the
-window sends no command, so it can stay open while the robot drives. Two sliders set the force and the
-steering angle of the keys. The car gets no throttle once the keys are
-released, the window loses the keyboard or it closes.
+Click on **Drive** to turn it on, then hold the arrow keys or WASD: up to go
+forward, down to brake and reverse, left and right to steer. While it is off,
+the window sends no command, so it can stay open while the robot drives. Two
+sliders set the force and the steering angle of the keys. The car gets no
+throttle once the keys are released, the window loses the keyboard or it closes.
 
 **R** puts the car back at the start of the track, stopped; it works with or
 without Drive. Any program can ask for the same through the service `/sim/reset`:

@@ -5,6 +5,7 @@ import signal
 import tkinter
 
 from ament_index_python.packages import get_package_share_directory
+from doublure_teleop.keypad import BACKGROUND, Keypad
 import rclpy
 from rclpy.duration import Duration
 from rclpy.signals import SignalHandlerOptions
@@ -17,6 +18,10 @@ ANGLE, MAX_ANGLE = 0.2, 0.35  # rad, steering with a key held
 # In lower case: with Shift or Caps Lock, w comes as W.
 KEYS = {'up': 'Up', 'down': 'Down', 'left': 'Left', 'right': 'Right',
         'w': 'Up', 's': 'Down', 'a': 'Left', 'd': 'Right', 'r': 'Reset'}
+# Colours and fonts of the window; those of the keys are in keypad.py
+TEXT, FAINT = '#ffffff', '#9da2ae'
+ON, OFF = '#4f9a2c', '#4a4e59'  # the Drive button
+FONT, BOLD = ('DejaVu Sans', 10), ('DejaVu Sans', 12, 'bold')
 PERIOD = 50  # ms, between two updates
 # A key held down repeats: release, press, release, press... A release only
 # counts if no press follows within this time.
@@ -55,36 +60,60 @@ class Keyboard:
         share = get_package_share_directory('doublure_teleop')
         self.icon = tkinter.PhotoImage(file=os.path.join(share, 'icons', 'teleop.png'))
         self.window.iconphoto(True, self.icon)
-        self.label = tkinter.Label(self.window, font=('monospace', 16), padx=40, pady=20)
-        self.label.pack()
+        self.window.configure(background=BACKGROUND, padx=24, pady=20)
+        self.window.resizable(False, False)
+
         # Off at first: nothing is published, so the robot can drive alone.
         self.drive = tkinter.BooleanVar(value=False)
-        tkinter.Checkbutton(self.window, text='Drive with the keys', variable=self.drive,
-                            command=self.on_drive, takefocus=False).pack()
+        self.switch = tkinter.Checkbutton(
+            self.window, variable=self.drive, command=self.on_drive, indicatoron=False,
+            font=BOLD, foreground=TEXT, activeforeground=TEXT, relief='flat', offrelief='flat',
+            borderwidth=0, highlightthickness=0, pady=10, takefocus=False)
+        self.switch.pack(fill='x')
+        self.label = self.text('', FAINT, ('DejaVu Sans Mono', 12))
+        self.label.pack(pady=16)
+        self.keypad = Keypad(self.window, self.press, self.release)
+        self.keypad.pack()
+        self.text('WASD or arrows: drive      R: back to the start', FAINT).pack(pady=(12, 16))
         self.force = self.slider('Force', FORCE, MAX_FORCE)
         self.angle = self.slider('Steering (rad)', ANGLE, MAX_ANGLE)
-        tkinter.Button(self.window, text='Reset the car (R)', command=self.reset,
-                       takefocus=False).pack(pady=(0, 5))
-        self.status = tkinter.Label(self.window)
-        self.status.pack(pady=(0, 10))
+        self.status = self.text('', FAINT)
+        self.status.pack()
         self.window.bind('<KeyPress>', self.on_press)
         self.window.bind('<KeyRelease>', self.on_release)
         self.window.bind('<FocusOut>', self.on_focus_out)
         self.update()
 
+    def text(self, text, colour, font=FONT):
+        """Return a line of text for the window."""
+        return tkinter.Label(self.window, text=text, font=font, foreground=colour,
+                             background=BACKGROUND)
+
     def slider(self, text, value, largest):
         """Add a slider to the window, from 0 to its largest value."""
-        slider = tkinter.Scale(self.window, label=text, to=largest, resolution=0.01,
-                               orient='horizontal', length=260, takefocus=False)
+        row = tkinter.Frame(self.window, background=BACKGROUND)
+        row.pack(fill='x', pady=(0, 12))
+        tkinter.Label(row, text=text, font=FONT, foreground=FAINT, background=BACKGROUND,
+                      width=14, anchor='w').pack(side='left')
+        number = tkinter.Label(row, font=FONT, foreground=TEXT, background=BACKGROUND, width=5)
+        number.pack(side='right')
+        slider = tkinter.Scale(row, to=largest, resolution=0.01, orient='horizontal',
+                               command=lambda value: number.config(text=value), showvalue=False,
+                               background=FAINT, activebackground=TEXT, troughcolor=OFF,
+                               highlightthickness=0, borderwidth=0, sliderrelief='flat',
+                               sliderlength=18, width=12, takefocus=False)
         slider.set(value)
-        slider.pack(padx=20, pady=(0, 15))
+        slider.pack(side='left', fill='x', expand=True)
         return slider
 
     def on_press(self, event):
-        """Add a key that goes down, or only repeats."""
+        """Press a key of the keyboard, if the window uses it."""
         key = event.keysym.lower()
-        if key not in KEYS:
-            return
+        if key in KEYS:
+            self.press(key)
+
+    def press(self, key):
+        """Add a key that goes down, or only repeats."""
         if key == 'r' and key not in self.pressed:  # once, even if it is held down
             self.reset()
         if key in self.releases:  # only a repeat: forget that release
@@ -123,13 +152,18 @@ class Keyboard:
 
     def update(self):
         """Send and show the commands of the keys held down, again and again."""
-        if self.drive.get():
+        driving = self.drive.get()
+        throttle, steering = 0.0, 0.0
+        if driving:
             directions = {KEYS[key] for key in self.pressed}
             throttle, steering = commands(directions, self.force.get(), self.angle.get())
             self.send(throttle, steering)
-            self.label.config(text=f'throttle {throttle:+.2f}\nsteering {steering:+.2f}')
-        else:
-            self.label.config(text='off\n')
+        colour = ON if driving else OFF
+        self.switch.config(text='Drive: ON' if driving else 'Drive: OFF  (click to drive)',
+                           background=colour, selectcolor=colour, activebackground=colour)
+        self.label.config(text=f'throttle {throttle:+.2f}   steering {steering:+.2f}',
+                          foreground=TEXT if driving else FAINT)
+        self.keypad.show(self.pressed, KEYS if driving else ['r'])  # R always works
         rclpy.spin_once(self.node, timeout_sec=0)  # receives the answer of the reset
         if self.reset_answer is not None and self.reset_answer.done():
             self.status.config(text=f'Reset: {self.reset_answer.result().message}')
