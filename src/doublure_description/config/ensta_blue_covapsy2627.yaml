@@ -1,0 +1,107 @@
+# ENSTA blue car (Tamiya TT02), CoVAPSy 2026-27.
+# Lengths in metres, masses in kilograms. Origin: centre of the rear axle, on the ground (CONTRACT.md).
+#
+# Started from the yellow car: same chassis kit, encoder, ultrasonic and ESC in the
+# inventory of the team. Almost nothing is measured. Each value says where it comes from:
+#   [tamiya]   TT02 kit data
+#   [official] TT02 model of the official CoVAPSy Webots 2025a simulator
+#   [rules]    CoVAPSy rules: chosen inside the allowed range
+#   [apex]     the 2025-26 code of this car (Deep-Drive-APEX: vehicle_real.yaml, docs)
+#   [photo]    estimated on photos of the car
+#   [guess]    no source: measure first
+# Once measured, replace the tag with [measured] and the date.
+
+look:
+  body: ensta_blue         # its drawing: a file in scripts/bodies/
+
+wheelbase: 0.257           # [tamiya] TT02 kit. [apex] uses 0.30, never validated: to measure first
+
+body:
+  length: 0.46             # [apex] measured there; rules: 0.400 to 0.480
+  width: 0.19              # [rules] the largest allowed. [apex] says 0.28, 0.32 with the wheels: the photos do not agree
+  height: 0.15             # [photo] ground to roof; rules: 0.115 to 0.190
+  ground_clearance: 0.009  # [rules] less than 0.010 at the rear
+  rear_overhang: 0.11      # [photo] rear axle to rear bumper
+  hood_height: 0.088       # [photo] ground to hood: just under the LiDAR
+  cabin_front: 0.225       # [photo] rear axle to the foot of the windscreen: the LiDAR comes out of it
+
+# The whole car, ready to race, on its wheels: weigh it, then weigh the front
+# wheels alone (rear wheels on a support of the same height).
+# The body gets what is left after the wheels and the LiDAR.
+mass:
+  total: 2.7               # [guess] official model: 2.33 body + 0.2 LiDAR, plus the wheels
+  front_share: 0.5         # [guess] part of the weight on the front wheels
+  center_height: 0.05      # [guess] ground to centre of mass
+
+wheels:
+  radius: 0.033            # [tamiya] 67 mm tyres on some kits (the official model has 0.040)
+  width: 0.026             # [guess] usual 1/10 touring tyre
+  mass: 0.04               # [guess] one wheel; not worth measuring
+  track_front: 0.15        # [official] between the wheel centres
+  track_rear: 0.15         # [official]
+
+# Limits of the virtual front wheel (bicycle model), not of each real wheel.
+steering:
+  # [apex] its servo settings only allow 22.5 deg to the left and 13 to the right:
+  # a setting of the robot, not the limit of the wheels.
+  max_left: 0.314          # [guess] 18 deg, as the yellow car
+  max_right: 0.314         # [guess] same
+  max_speed: 5.0           # [guess] rad/s, fastest turn of the wheels (servo)
+  max_torque: 0.5          # [guess] N m, strongest push of the servo on a wheel
+  delay: 0.04              # [guess] s, from a command to the first move of the wheels: film it in slow motion
+
+# Motor, ESC and drivetrain: the TT02 drives all four wheels.
+drive:
+  # Torque each wheel loses to its axle, the drivetrain and the tyre (rolling
+  # resistance): 2 % of the weight, shared by the 4 wheels. Measure the
+  # stopping distance at throttle 0 to replace it.
+  friction: 0.005          # [guess] N m, at each wheel
+  # Brushed motor: the push falls as the car speeds up, to zero at top speed.
+  max_force: 15.0          # [guess] N, whole car, stopped, throttle 1: measure the start acceleration
+  top_speed: 8.0           # [guess] m/s, throttle 1, no load: measure on the stand (Mabuchi RS-540SH)
+  deadband: 0.05           # [guess] the ESC ignores smaller throttles: find the smallest one that moves the car
+  reverse_delay: 0.06      # [guess] s, negative throttle to reverse: the waits of the 2024-25 motor driver; measure on the car
+  neutral_brake: 1.0       # [guess] by eye. Throttle 0: 0 = the car rolls freely, 1 = the motor brakes it fully; measure the stopping distance
+
+# Optical speed encoder: one fork sensor reads the holes of a drilled gear of the
+# drivetrain (CoVAPSy kit items 15, 23, 24; final report 23-24), so it turns with
+# the mean of the wheels. Turn a wheel once by hand and count the pulses
+# (= slots x gear_ratio; TICKS_TO_METER = 213 of the 2024-25 code gives ~44).
+encoder:
+  gear_ratio: 8.27         # [guess] gear turns per wheel turn: 8.27 is the motor's, the drilled gear turns slower
+  slots: 20                # [guess] holes in the drilled gear: count them
+  timeout: 0.25            # s, no pulse for this long reads 0 (Arduino firmware)
+  rate: 14.0               # Hz, publishing rate (Arduino firmware)
+
+lidar:
+  model: rplidar_a2m8      # [apex] and inventory; a file in components/lidar/
+  x: 0.20                  # [photo] in the hole of the windscreen ([apex]: 0.33, with its wheelbase of 0.30)
+  y: 0.0                   # [apex]
+  z: 0.119                 # [guess] height of the laser plane, as the yellow car
+  blind_sector: 1.047      # [apex] rad, hidden by the car, at the back: 60 deg, from 145 to -155 deg
+
+camera:
+  # a file in components/camera/: rpi_module3 or rpi_module3_wide
+  model: rpi_module3       # camera team report 24-25: had the 75 deg lens, asked for the wide one
+  # Not on the photos nor in the inventory: here because the contract has images.
+  # position of the centre of the lens
+  x: 0.145                 # [guess] on the front of the roof
+  y: 0.0                   # [guess]
+  z: 0.163                 # [guess]
+  pitch: 0.0               # [guess] radians, positive = looking down
+  # the images the robot code asks for, not the sensor maximum
+  width: 160               # pixels, 2024-25 code (interface_camera.py)
+  height: 120              # pixels, same
+  rate: 30                 # [guess] Hz, picamera2 preview default: measure on the car
+
+# Drive battery: NiMH 7.2 V (tutorial 25-26). The 2024-25 code only shows the
+# voltage, so a constant one is enough for now.
+battery:
+  voltage: 7.8             # [guess] V, between 8.2 full and 7.3 minimum (tutorial 25-26)
+  rate: 14.0               # Hz, sent with the encoder speed (Arduino firmware)
+
+ultrasonic_rear:           # points backwards
+  model: srf10             # a file in components/ultrasonic/ (final report 23-24)
+  x: -0.11                 # [guess] on the rear bumper
+  y: 0.0                   # [guess]
+  z: 0.06                  # [guess]
