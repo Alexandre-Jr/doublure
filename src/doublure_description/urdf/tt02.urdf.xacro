@@ -113,4 +113,17 @@
       <topic>sim/joint_states</topic>
     </plugin>
   </gazebo>
+
+  <!-- Publishes the true pose and speed of the car in the world, for what watches
+       the race (lap times, referee), never for the robot: the real car cannot
+       know them. Internal topic (sim/), not part of the contract. -->
+  <gazebo>
+    <plugin filename="gz-sim-odometry-publisher-system"
+            name="gz::sim::systems::OdometryPublisher">
+      <odom_topic>sim/car_state</odom_topic>
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <dimensions>3</dimensions>
+    </plugin>
+  </gazebo>
 </robot>
