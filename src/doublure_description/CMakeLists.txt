@@ -25,6 +25,7 @@ install(DIRECTORY config launch rviz urdf DESTINATION share/${PROJECT_NAME})
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 file(GLOB car_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/config/*.yaml)
 set(generator ${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_body.py)
+file(GLOB_RECURSE generator_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/scripts/*.py)
 set(stamps)
 foreach(car_file ${car_files})
   get_filename_component(name ${car_file} NAME_WE)
@@ -33,7 +34,7 @@ foreach(car_file ${car_files})
     OUTPUT ${stamp}
     COMMAND ${Python3_EXECUTABLE} ${generator} ${car_file} ${CMAKE_CURRENT_BINARY_DIR}/meshes/${name}
     COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
-    DEPENDS ${car_file} ${generator}
+    DEPENDS ${car_file} ${generator_files}
     COMMENT "Generating the body of ${name}")
   list(APPEND stamps ${stamp})
 endforeach()

@@ -8,6 +8,9 @@
 #   [guess]    no source: measure first
 # Once measured, replace the tag with [measured] and the date.
 
+look:
+  body: ensta_yellow       # its drawing: a file in scripts/bodies/
+
 wheelbase: 0.257           # [tamiya] [official] the chassis can also be built at 0.251
 
 body:

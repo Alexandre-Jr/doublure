@@ -109,6 +109,11 @@ launch again: no rebuild is needed, except to redraw its body after a change of
 size. After editing a track, build again: the build generates its world (except
 for a change of `start` alone).
 
+In a car file, `look: {body: <name>}` chooses how the car is drawn: a file of
+[`scripts/bodies/`](src/doublure_description/scripts/bodies/). Two cars can share
+one; a car with a look of its own needs a new file there. It only changes what is
+seen: the sizes, the masses and the collisions come from the car file.
+
 ### Drive the car by hand
 
 With the simulation running, in another terminal (`docker/run.sh` again with
