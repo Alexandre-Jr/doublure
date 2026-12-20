@@ -62,6 +62,9 @@ drive:
   deadband: 0.05           # [guess] the ESC ignores smaller throttles: find the smallest one that moves the car
   reverse_delay: 0.06      # [guess] s, negative throttle to reverse: the waits of the 2024-25 motor driver; measure on the car
   neutral_brake: 1.0       # [guess] by eye. Throttle 0: 0 = the car rolls freely, 1 = the motor brakes it fully; measure the stopping distance
+  # Errors of the real ESC and motor, with ideal:=false; see doublure_actuators/throttle.py.
+  reverse_share: 0.6       # [guess] push backwards / push forwards, same throttle: stopwatch in reverse
+  response_time: 0.1       # [guess] s, the push builds up (ESC punch, motor current): film a start, read the speed
 
 # Optical speed encoder: one fork sensor reads the holes of a drilled gear of the
 # drivetrain (CoVAPSy kit items 15, 23, 24; final report 23-24), so it turns with

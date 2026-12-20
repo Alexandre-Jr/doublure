@@ -124,7 +124,7 @@ def generate_launch_description():
                           'ideal': LaunchConfiguration('ideal')}]),
         # Turns /cmd/throttle into a torque on each wheel (motor model).
         Node(package='doublure_actuators', executable='throttle',
-             parameters=[{'car_file': car_file}]),
+             parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal')}]),
         # Publishes /encoder/angular_speed from the wheel speeds.
         Node(package='doublure_sensors', executable='encoder',
              parameters=[{'car_file': car_file}]),

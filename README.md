@@ -57,7 +57,7 @@ ros2 launch doublure_bringup sim.launch.py
 | `car:=` | the car: a file of [`config/`](src/doublure_description/config/), without `.yaml` | `ensta_yellow_covapsy2627` |
 | `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
 | `referee:=` | `true`: [the referee](#the-referee) times the laps, tells the collisions and the faults | `false` |
-| `ideal:=` | `false`: the LiDAR and the steering make the errors of the real ones (noise, lost rays, sweep, delay; gain, offset, play) | `true` |
+| `ideal:=` | `false`: the LiDAR, the steering and the motor make the errors of the real ones (noise, lost rays, sweep, delay; gain, offset, play; weaker reverse, slow start) | `true` |
 | `seed:=` | with `ideal:=false`, a number: the same errors each time; -1 draws a new one, shown in the terminal | `-1` |
 | `record:=` | `true`: [records the run](#record-and-replay) | `false` |
 
