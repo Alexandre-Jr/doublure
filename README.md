@@ -39,6 +39,7 @@ simulated car or the real one.
   - [`doublure_teleop`](src/doublure_teleop/): drive the car by hand.
   - [`doublure_reset`](src/doublure_reset/): puts the car back at the start.
   - [`doublure_referee`](src/doublure_referee/): watches the race (optional).
+  - [`doublure_ui`](src/doublure_ui/): what the windows share: colours, symbols, meters, sizes.
 - [`docker/`](docker/): the development container.
 - [`scripts/`](scripts/): build and clean the workspace.
 
@@ -125,11 +126,12 @@ Docker):
 ros2 run doublure_teleop keyboard
 ```
 
-Click on **Drive** to turn it on, then hold the arrow keys or WASD: up to go
-forward, down to brake and reverse, left and right to steer. While it is off,
-the window sends no command, so it can stay open while the robot drives. Two
-sliders set the force and the steering angle of the keys. The car gets no
-throttle once the keys are released, the window loses the keyboard or it closes.
+Click on the round **Drive** button to turn it on, then hold the arrow keys or
+WASD: up to go forward, down to brake and reverse, left and right to steer. While
+it is off, the window sends no command, so it can stay open while the robot
+drives. Two sliders set the force and the steering angle of the keys. The car gets
+no throttle once the keys are released, the window loses the keyboard or it closes.
+The window can be resized.
 
 **R** puts the car back at the start of the track, stopped; it works with or
 without Drive. Any program can ask for the same through the service `/sim/reset`:

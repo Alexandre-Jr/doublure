@@ -1,0 +1,127 @@
+"""A window that can change size: everything in it is drawn again, larger or smaller."""
+
+import tkinter
+
+from doublure_ui.drawing import BACKGROUND, FAINT, picture, SURFACE, TEXT
+
+SMALLEST = 0.7  # of the normal size
+DELAY = 40  # ms without a new size, before drawing: not at each pixel of the mouse
+ICON, SQUARES = 128, 16  # pixels of an icon file, and squares it was drawn with
+MARGIN = 24  # at the left and at the right
+
+
+class Panel:
+    """
+    A window with one canvas; its content is drawn by draw(), in the class of each window.
+
+    All the places and sizes given to a panel are those of the normal size: it
+    multiplies them by self.scale. self.width and self.height, in the same unit,
+    are never below the normal size: one of them is larger if the window has
+    another shape, and draw() can use that room.
+
+    A tag names what is drawn, to click on it: one word, tkinter splits it at spaces.
+    """
+
+    def __init__(self, title, icon, width, height):
+        self.normal = width, height
+        self.size = None  # pixels
+        self.drawing = None  # the next call of redraw, waiting for DELAY
+        self.window = tkinter.Tk(className=title)  # name in the task bar
+        self.window.title(title)
+        self.window.minsize(round(width * SMALLEST), round(height * SMALLEST))
+        self.icon = tkinter.PhotoImage(file=icon)
+        self.window.iconphoto(True, self.icon)
+        self.canvas = tkinter.Canvas(self.window, width=width, height=height,
+                                     background=BACKGROUND, highlightthickness=0)
+        self.canvas.pack(fill='both', expand=True)
+        self.canvas.bind('<Configure>', self.on_resize)
+
+    def draw(self):
+        """Draw everything: the canvas is empty."""
+        raise NotImplementedError
+
+    def on_resize(self, event):
+        """Draw again once the size stops changing."""
+        if self.drawing is not None:
+            self.window.after_cancel(self.drawing)
+        self.drawing = self.window.after(DELAY, self.redraw, event.width, event.height)
+
+    def redraw(self, width, height):
+        """Draw everything for a size of the window, in pixels."""
+        self.drawing = None
+        if self.size == (width, height):
+            return
+        self.size = width, height
+        self.scale = min(width / self.normal[0], height / self.normal[1])
+        self.width, self.height = width / self.scale, height / self.scale
+        self.canvas.delete('all')
+        self.images = []  # tkinter forgets an image that nobody keeps
+        self.draw()
+
+    def place(self, item, *places):
+        """Move something drawn before to other places."""
+        self.canvas.coords(item, *(place * self.scale for place in places))
+
+    def text(self, x, y, text, colour, size=13, style='', family='DejaVu Sans',
+             anchor='center', width=0, tags=()):
+        """Write something; return its number, to change it later."""
+        font = family, -max(1, round(size * self.scale)), style  # negative: in pixels
+        return self.canvas.create_text(
+            x * self.scale, y * self.scale, text=text, fill=colour, font=font, anchor=anchor,
+            width=width * self.scale, tags=tags)
+
+    def number(self, x, y, text, colour, anchor='center'):
+        """Write a number: all the digits have the same width, so it does not shake."""
+        return self.text(x, y, text, colour, family='DejaVu Sans Mono', anchor=anchor)
+
+    def rectangle(self, left, top, right, bottom, colour, tags=()):
+        """Draw a rectangle; return its number."""
+        return self.canvas.create_rectangle(
+            *(place * self.scale for place in (left, top, right, bottom)),
+            fill=colour, width=0, tags=tags)
+
+    def picture(self, width, height, *layers):
+        """Return an image of these layers (see drawing.py), for the size of now."""
+        self.images.append(picture(width, height, self.scale, *layers))
+        return self.images[-1]
+
+    def image(self, x, y, image, tags=(), anchor='center'):
+        """Put an image in the window; return its number."""
+        return self.canvas.create_image(
+            x * self.scale, y * self.scale, image=image, tags=tags, anchor=anchor)
+
+    def header(self, title):
+        """Draw the icon, a title and a line of text; return the number of that line."""
+        zoom = max(1, round(64 * self.scale / SQUARES))  # whole: all the squares alike
+        self.images.append(self.icon.subsample(ICON // SQUARES).zoom(zoom))
+        self.image(MARGIN, 20, self.images[-1], anchor='nw')
+        self.text(MARGIN + 80, 22, title, TEXT, 17, 'bold', anchor='nw')
+        return self.text(MARGIN + 80, 50, '', FAINT, anchor='nw',
+                         width=self.width - 2 * MARGIN - 80)
+
+    def on_click(self, tag, command):
+        """Call a function when something is clicked; the mouse shows a hand over it."""
+        self.canvas.tag_bind(tag, '<Button-1>', command)
+        self.canvas.tag_bind(tag, '<Enter>', lambda event: self.canvas.config(cursor='hand2'))
+        self.canvas.tag_bind(tag, '<Leave>', lambda event: self.canvas.config(cursor=''))
+
+
+class Meter:
+    """The bar of a command, empty in the middle for zero."""
+
+    def __init__(self, panel, x, y, width, name):
+        self.panel, self.y, self.width = panel, y, width
+        self.middle = x + width / 2
+        panel.text(x, y - 16, name, FAINT, anchor='w')
+        self.number = panel.number(x + width, y - 16, '', TEXT, 'e')
+        panel.rectangle(x, y, x + width, y + 8, SURFACE)
+        self.bar = panel.rectangle(0, 0, 0, 0, SURFACE)
+        panel.rectangle(self.middle - 0.5, y - 3, self.middle + 0.5, y + 11, TEXT)
+
+    def show(self, length, colour, text):
+        """Fill it from the middle: length from -1 (all left) to 1 (all right)."""
+        end = self.middle + self.width / 2 * max(-1.0, min(length, 1.0))
+        self.panel.place(
+            self.bar, min(self.middle, end), self.y, max(self.middle, end), self.y + 8)
+        self.panel.canvas.itemconfig(self.bar, fill=colour)
+        self.panel.canvas.itemconfig(self.number, text=text)

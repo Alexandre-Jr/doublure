@@ -2,10 +2,13 @@
 
 import os
 import signal
-import tkinter
 
 from ament_index_python.packages import get_package_share_directory
-from doublure_teleop.keypad import BACKGROUND, Keypad
+from doublure_teleop.keypad import Keypad
+from doublure_teleop.slider import Slider
+from doublure_ui.drawing import (BACKGROUND, box, circle, FAINT, GREEN, RED, ring, SURFACE, TEXT,
+                                 YELLOW)
+from doublure_ui.panel import MARGIN, Meter, Panel
 import rclpy
 from rclpy.duration import Duration
 from rclpy.signals import SignalHandlerOptions
@@ -18,10 +21,8 @@ ANGLE, MAX_ANGLE = 0.2, 0.35  # rad, steering with a key held
 # In lower case: with Shift or Caps Lock, w comes as W.
 KEYS = {'up': 'Up', 'down': 'Down', 'left': 'Left', 'right': 'Right',
         'w': 'Up', 's': 'Down', 'a': 'Left', 'd': 'Right', 'r': 'Reset'}
-# Colours and fonts of the window; those of the keys are in keypad.py
-TEXT, FAINT = '#ffffff', '#9da2ae'
-ON, OFF = '#4f9a2c', '#4a4e59'  # the Drive button
-FONT, BOLD = ('DejaVu Sans', 10), ('DejaVu Sans', 12, 'bold')
+WIDTH, HEIGHT = 640, 352  # pixels, normal size of the window
+MAX_THROTTLE = 1.0  # full meter
 PERIOD = 50  # ms, between two updates
 # A key held down repeats: release, press, release, press... A release only
 # counts if no press follows within this time.
@@ -43,10 +44,13 @@ def commands(pressed, force, angle):
     return throttle, steering
 
 
-class Keyboard:
+class Keyboard(Panel):
     """A window that turns the keys held down into commands of the car."""
 
     def __init__(self, node):
+        share = get_package_share_directory('doublure_teleop')
+        super().__init__(
+            'Doublure Teleop', os.path.join(share, 'icons', 'teleop.png'), WIDTH, HEIGHT)
         self.node = node
         self.reset_client = node.create_client(Trigger, 'sim/reset')
         self.reset_answer = None  # the reset in progress, a future
@@ -55,56 +59,41 @@ class Keyboard:
         self.throttle = node.create_publisher(Float32, 'cmd/throttle', 1)
         self.steering = node.create_publisher(Float32, 'cmd/steering_angle', 1)
 
-        self.window = tkinter.Tk(className='Doublure Teleop')  # name in the task bar
-        self.window.title('Doublure Teleop')
-        share = get_package_share_directory('doublure_teleop')
-        self.icon = tkinter.PhotoImage(file=os.path.join(share, 'icons', 'teleop.png'))
-        self.window.iconphoto(True, self.icon)
-        self.window.configure(background=BACKGROUND, padx=24, pady=20)
-        self.window.resizable(False, False)
-
         # Off at first: nothing is published, so the robot can drive alone.
-        self.drive = tkinter.BooleanVar(value=False)
-        self.switch = tkinter.Checkbutton(
-            self.window, variable=self.drive, command=self.on_drive, indicatoron=False,
-            font=BOLD, foreground=TEXT, activeforeground=TEXT, relief='flat', offrelief='flat',
-            borderwidth=0, highlightthickness=0, pady=10, takefocus=False)
-        self.switch.pack(fill='x')
-        self.label = self.text('', FAINT, ('DejaVu Sans Mono', 12))
-        self.label.pack(pady=16)
-        self.keypad = Keypad(self.window, self.press, self.release)
-        self.keypad.pack()
-        self.text('WASD or arrows: drive      R: back to the start', FAINT).pack(pady=(12, 16))
-        self.force = self.slider('Force', FORCE, MAX_FORCE)
-        self.angle = self.slider('Steering (rad)', ANGLE, MAX_ANGLE)
-        self.status = self.text('', FAINT)
-        self.status.pack()
+        self.driving = False
+        self.status = ''  # of the last reset
+        self.force = Slider(self, 'force', 'Force of the keys', FORCE, MAX_FORCE)
+        self.angle = Slider(self, 'angle', 'Angle of the keys (rad)', ANGLE, MAX_ANGLE)
+        self.keypad = Keypad(self, self.press, self.release)
+        self.redraw(WIDTH, HEIGHT)
+        self.on_click('drive', lambda event: self.on_drive())
         self.window.bind('<KeyPress>', self.on_press)
         self.window.bind('<KeyRelease>', self.on_release)
         self.window.bind('<FocusOut>', self.on_focus_out)
         self.update()
 
-    def text(self, text, colour, font=FONT):
-        """Return a line of text for the window."""
-        return tkinter.Label(self.window, text=text, font=font, foreground=colour,
-                             background=BACKGROUND)
+    def draw(self):
+        """Draw everything, for the size of now."""
+        right = self.width - MARGIN
+        extra = self.height - HEIGHT  # room of a taller window: around the keys
+        self.message = self.header('Doublure Teleop')
+        top = 104 + extra / 2
+        self.keypad.draw(MARGIN, right, top)
+        self.text(MARGIN + 3 * 58 + 25, top + 68, 'reset', FAINT, 12)
 
-    def slider(self, text, value, largest):
-        """Add a slider to the window, from 0 to its largest value."""
-        row = tkinter.Frame(self.window, background=BACKGROUND)
-        row.pack(fill='x', pady=(0, 12))
-        tkinter.Label(row, text=text, font=FONT, foreground=FAINT, background=BACKGROUND,
-                      width=14, anchor='w').pack(side='left')
-        number = tkinter.Label(row, font=FONT, foreground=TEXT, background=BACKGROUND, width=5)
-        number.pack(side='right')
-        slider = tkinter.Scale(row, to=largest, resolution=0.01, orient='horizontal',
-                               command=lambda value: number.config(text=value), showvalue=False,
-                               background=FAINT, activebackground=TEXT, troughcolor=OFF,
-                               highlightthickness=0, borderwidth=0, sliderrelief='flat',
-                               sliderlength=18, width=12, takefocus=False)
-        slider.set(value)
-        slider.pack(side='left', fill='x', expand=True)
-        return slider
+        # The button that gives the car to the keys: the symbol of a power switch
+        self.switch_on, self.switch_off = (
+            self.picture(64, 64, (disc, circle(32, 32, 31)), (symbol, ring(32, 33, 12, 4)),
+                         (disc, box(26, 17, 38, 30)), (symbol, box(30, 17, 34, 32, 2)))
+            for disc, symbol in ((YELLOW, BACKGROUND), (SURFACE, TEXT)))
+        self.disc = self.image(self.width / 2, top + 40, self.switch_off, 'drive')
+        self.switch = self.text(self.width / 2, top + 86, '', TEXT, style='bold', tags='drive')
+
+        width = (self.width - 2 * MARGIN - 32) / 2
+        self.force.draw(MARGIN, self.height - 80, width)
+        self.angle.draw(right - width, self.height - 80, width)
+        self.throttle_meter = Meter(self, MARGIN, self.height - 28, width, 'Throttle')
+        self.steering_meter = Meter(self, right - width, self.height - 28, width, 'Steering')
 
     def on_press(self, event):
         """Press a key of the keyboard, if the window uses it."""
@@ -136,8 +125,9 @@ class Keyboard:
         self.pressed.clear()
 
     def on_drive(self):
-        """Stop the car when Drive is turned off: it would keep the last command."""
-        if not self.drive.get():
+        """Turn Drive on, or off; then stop the car: it would keep the last command."""
+        self.driving = not self.driving
+        if not self.driving:
             self.send(0.0, 0.0)
 
     def reset(self):
@@ -145,28 +135,34 @@ class Keyboard:
         if self.reset_answer is not None:
             return
         if not self.reset_client.service_is_ready():
-            self.status.config(text='No simulation to reset')
+            self.status = 'No simulation to reset'
             return
-        self.status.config(text='Reset...')
+        self.status = 'Reset...'
         self.reset_answer = self.reset_client.call_async(Trigger.Request())
 
     def update(self):
         """Send and show the commands of the keys held down, again and again."""
-        driving = self.drive.get()
         throttle, steering = 0.0, 0.0
-        if driving:
+        if self.driving:
             directions = {KEYS[key] for key in self.pressed}
-            throttle, steering = commands(directions, self.force.get(), self.angle.get())
+            throttle, steering = commands(directions, self.force.value, self.angle.value)
             self.send(throttle, steering)
-        colour = ON if driving else OFF
-        self.switch.config(text='Drive: ON' if driving else 'Drive: OFF  (click to drive)',
-                           background=colour, selectcolor=colour, activebackground=colour)
-        self.label.config(text=f'throttle {throttle:+.2f}   steering {steering:+.2f}',
-                          foreground=TEXT if driving else FAINT)
-        self.keypad.show(self.pressed, KEYS if driving else ['r'])  # R always works
+        self.canvas.itemconfig(
+            self.switch, text='Drive: ON' if self.driving else 'Drive: OFF',
+            fill=YELLOW if self.driving else FAINT)
+        self.canvas.itemconfig(
+            self.disc, image=self.switch_on if self.driving else self.switch_off)
+        self.throttle_meter.show(
+            throttle / MAX_THROTTLE, GREEN if throttle >= 0 else RED, f'{throttle:+.2f}')
+        # Positive = left in the contract, but right on the screen.
+        self.steering_meter.show(-steering / MAX_ANGLE, YELLOW, f'{steering:+.2f} rad')
+        help_text = ('WASD or arrows: drive' if self.driving
+                     else 'Click on the round button to drive') + '      R: back to the start'
+        self.canvas.itemconfig(self.message, text=f'{help_text}\n{self.status}')
+        self.keypad.show(self.pressed, KEYS if self.driving else ['r'])  # R always works
         rclpy.spin_once(self.node, timeout_sec=0)  # receives the answer of the reset
         if self.reset_answer is not None and self.reset_answer.done():
-            self.status.config(text=f'Reset: {self.reset_answer.result().message}')
+            self.status = f'Reset: {self.reset_answer.result().message}'
             self.reset_answer = None
         self.window.after(PERIOD, self.update)
 
@@ -181,7 +177,7 @@ class Keyboard:
         # key held would leave the car driving alone.
         signal.signal(signal.SIGINT, lambda *_: self.window.quit())
         self.window.mainloop()
-        if self.drive.get():
+        if self.driving:
             self.send(0.0, 0.0)
             self.throttle.wait_for_all_acked(Duration(seconds=1))
 
