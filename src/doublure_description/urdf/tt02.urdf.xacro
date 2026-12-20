@@ -25,8 +25,8 @@
   <xacro:property name="meshes" value="file://$(find doublure_description)/meshes/$(arg car)"/>
 
   <!-- One box of the collision shape, as wide as the car, between two x and two z. -->
-  <xacro:macro name="body_box" params="x_min x_max z_min z_max">
-    <collision>
+  <xacro:macro name="body_box" params="name x_min x_max z_min z_max">
+    <collision name="${name}">
       <origin xyz="${(x_min + x_max)/2} 0 ${(z_min + z_max)/2}" rpy="0 0 0"/>
       <geometry><box size="${x_max - x_min} ${body['width']} ${z_max - z_min}"/></geometry>
     </collision>
@@ -57,10 +57,10 @@
     <xacro:box_inertial mass="${body_mass}" x="${body['length']}" y="${body['width']}"
                         z="${body['height'] - body['ground_clearance']}" xyz="${body_com_x} 0 ${body_com_z}"/>
     <!-- lower body: full length, up to the hood -->
-    <xacro:body_box x_min="${-body['rear_overhang']}" x_max="${body['length'] - body['rear_overhang']}"
+    <xacro:body_box name="lower" x_min="${-body['rear_overhang']}" x_max="${body['length'] - body['rear_overhang']}"
                     z_min="${body['ground_clearance']}" z_max="${body['hood_height']}"/>
     <!-- cabin: from the rear bumper to the windscreen, up to the roof -->
-    <xacro:body_box x_min="${-body['rear_overhang']}" x_max="${body['cabin_front']}"
+    <xacro:body_box name="cabin" x_min="${-body['rear_overhang']}" x_max="${body['cabin_front']}"
                     z_min="${body['hood_height']}" z_max="${body['height']}"/>
     <visual>
       <geometry><mesh filename="${meshes}/body.dae"/></geometry>
@@ -112,6 +112,20 @@
             name="gz::sim::systems::JointStatePublisher">
       <topic>sim/joint_states</topic>
     </plugin>
+  </gazebo>
+
+  <!-- Publishes what the body touches, for the referee, while it touches something.
+       Gazebo joins the fixed parts of the car and numbers their collisions: names
+       from `gz sdf -p`. Internal topic (sim/), not part of the contract. -->
+  <gazebo reference="base_link">
+    <sensor name="contacts" type="contact">
+      <always_on>1</always_on>
+      <contact>
+        <topic>/sim/contacts</topic>
+        <collision>base_link_fixed_joint_lump__lower_collision_1</collision>
+        <collision>base_link_fixed_joint_lump__cabin_collision_2</collision>
+      </contact>
+    </sensor>
   </gazebo>
 
   <!-- Publishes the true pose and speed of the car in the world, for what watches

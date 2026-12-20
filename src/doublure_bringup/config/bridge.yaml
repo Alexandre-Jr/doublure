@@ -63,3 +63,10 @@
   ros_type_name: sensor_msgs/msg/Image
   gz_type_name: gz.msgs.Image
   direction: GZ_TO_ROS
+# Only copied while the referee listens: up to 1000 messages per second.
+- ros_topic_name: /sim/contacts
+  gz_topic_name: /sim/contacts
+  ros_type_name: ros_gz_interfaces/msg/Contacts
+  gz_type_name: gz.msgs.Contacts
+  direction: GZ_TO_ROS
+  lazy: true

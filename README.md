@@ -56,7 +56,7 @@ ros2 launch doublure_bringup sim.launch.py
 | `world:=` | the track: a file of [`tracks/`](src/doublure_worlds/tracks/), without `.yaml` | `covapsy_2026` |
 | `car:=` | the car: a file of [`config/`](src/doublure_description/config/), without `.yaml` | `ensta_yellow_covapsy2627` |
 | `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
-| `referee:=` | `true`: times the laps, in the terminal and on `/sim/lap_time` | `false` |
+| `referee:=` | `true`: [the referee](#the-referee) times the laps, tells the collisions and the faults | `false` |
 | `record:=` | `true`: [records the run](#record-and-replay) | `false` |
 
 ### Connect the robot code
@@ -97,6 +97,19 @@ throttle once the keys are released, the window loses the keyboard or it closes.
 ```bash
 ros2 service call /sim/reset std_srvs/srv/Trigger
 ```
+
+### The referee
+
+With `referee:=true`, the terminal shows the time of each lap (also on `/sim/lap_time`),
+and these events (also on `/sim/event`):
+
+| Event | When |
+| --- | --- |
+| collision | the body of the car hits a wall or an obstacle: which side, at what speed |
+| scrape | the same, but going along it: at less than 30 degrees |
+| wrong way | it goes back more than 2 m (CoVAPSy rules) |
+| stopped | it does not move for 10 s (CoVAPSy rules) |
+| flipped, off track | it cannot race any more: reset it |
 
 ### See what the sensors measure
 
@@ -167,7 +180,7 @@ The ROS 2 packages, in [`src/`](src/):
 | [`doublure_worlds`](src/doublure_worlds/) | the tracks |
 | [`doublure_actuators`](src/doublure_actuators/) | turns the commands of the robot into those of the simulated car |
 | [`doublure_sensors`](src/doublure_sensors/) | the sensors Gazebo does not simulate |
-| [`doublure_referee`](src/doublure_referee/) | times the laps |
+| [`doublure_referee`](src/doublure_referee/) | times the laps, tells the collisions and the faults |
 | [`doublure_reset`](src/doublure_reset/) | puts the car back at the start |
 | [`doublure_teleop`](src/doublure_teleop/) | drives the car by hand |
 | [`doublure_replay`](src/doublure_replay/) | replays a recording |

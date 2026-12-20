@@ -15,7 +15,7 @@ setup(
     zip_safe=True,
     maintainer='Alexandre Minoru Ishi Junior',
     maintainer_email='158350079+Alexandre-Jr@users.noreply.github.com',
-    description='The referee of the race: times the laps of the simulated car.',
+    description='The referee of the race: times the laps, tells the collisions and the faults.',
     license='Apache-2.0',
     extras_require={
         'test': [
@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'lap_timer = doublure_referee.lap_timer:main',
+            'referee = doublure_referee.referee:main',
         ],
     },
 )

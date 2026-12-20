@@ -21,7 +21,7 @@ import yaml
 RECORDED = [
     '/cmd/throttle', '/cmd/steering_angle',
     '/scan', '/camera/image_raw', '/encoder/angular_speed', '/ultrasonic/rear', '/battery',
-    '/sim/car_state', '/sim/car_reset', '/sim/lap_time',
+    '/sim/car_state', '/sim/car_reset', '/sim/lap_time', '/sim/event',
     '/tf', '/tf_static', '/robot_description',
     '/rosout',
 ]
@@ -73,6 +73,11 @@ def generate_launch_description():
     track_file = PathJoinSubstitution(
         [FindPackageShare('doublure_worlds'), 'tracks', [LaunchConfiguration('world'), '.yaml']])
 
+    # Generated with the world
+    walls_file = PathJoinSubstitution(
+        [FindPackageShare('doublure_worlds'), 'worlds',
+         [LaunchConfiguration('world'), '_walls.json']])
+
     robot_description = ParameterValue(
         Command(['xacro ', xacro_file, ' car:=', LaunchConfiguration('car')]),
         value_type=str)
@@ -89,7 +94,7 @@ def generate_launch_description():
             description='false: no Gazebo window, the simulation is the same'),
         DeclareLaunchArgument(
             'referee', default_value='false', choices=['true', 'false'],
-            description='true: time the laps'),
+            description='true: time the laps, tell the collisions and the faults'),
         DeclareLaunchArgument(
             'record', default_value='false', choices=['true', 'false'],
             description='true: record the topics in rosbag2_<date>/, in the current folder'),
@@ -126,6 +131,11 @@ def generate_launch_description():
         # Optional: times the laps, shows them here and publishes /sim/lap_time.
         Node(package='doublure_referee', executable='lap_timer', output='screen',
              parameters=[{'car_file': car_file, 'track_file': track_file}],
+             condition=IfCondition(LaunchConfiguration('referee'))),
+        # Optional: tells the collisions and the faults, here and on /sim/event.
+        Node(package='doublure_referee', executable='referee', output='screen',
+             parameters=[{'car_file': car_file, 'track_file': track_file,
+                          'walls_file': walls_file}],
              condition=IfCondition(LaunchConfiguration('referee'))),
         # Optional: records the topics above, stamped with the simulation time.
         ExecuteProcess(

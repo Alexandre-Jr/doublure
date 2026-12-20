@@ -12,6 +12,7 @@ from math import atan2, ceil, cos, degrees, hypot, pi, radians, sin, tan
 # Largest angle of one wall piece in a turn. The physics pays for every piece;
 # at 10 degrees, a wall of 0.5 m radius is still within 2 mm of a true arc.
 ARC_STEP = radians(10)
+FACE_MARGIN = 0.05     # m, left out at the ends of a piece, see wall_faces
 OUTLINE_STEP = 0.02    # m, between the points of an obstacle outline
 
 
@@ -195,6 +196,24 @@ def wall_boxes(pieces, track):
             corners.append((px + a * fx + b * ex, py + a * fy + b * ey))
         boxes.append((colour, corners))
     return boxes
+
+
+def wall_faces(pieces, thickness):
+    """
+    Return the painted faces of the red wall and of the green one, for the referee.
+
+    Each one as a closed polygon, its points in the order of the path. A little
+    before the ends of each piece: in a turn, the pieces overlap there.
+    """
+    faces = {'red': [], 'green': []}
+    for colour, px, py, yaw, length, paint in pieces:
+        fx, fy = forward(yaw)
+        ex, ey = left(yaw)
+        b = paint * thickness / 2
+        reach = length / 2 - FACE_MARGIN
+        for a in (-reach, reach) if reach > 0.001 else (0,):  # a short piece: its middle
+            faces[colour].append([round(px + a * fx + b * ex, 4), round(py + a * fy + b * ey, 4)])
+    return [faces['red'], faces['green']]
 
 
 def start_pose(track):

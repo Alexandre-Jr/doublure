@@ -1,11 +1,12 @@
 """Generate a Gazebo world from a track file, see doublure_worlds/tracks/."""
 
 import argparse
+import json
 import os
 
 from track_checks import (check, check_markings, check_obstacles, check_radii, check_start,
                           check_widths)
-from track_geometry import from_corners, wall_pieces, walls
+from track_geometry import from_corners, wall_faces, wall_pieces, walls
 from track_output import floor_box, floor_picture, picture, world
 import yaml
 
@@ -14,7 +15,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('track', help='track file (tracks/<name>.yaml)')
     parser.add_argument('--world', help='write the Gazebo world to this .sdf file '
-                        '(and its floor picture next to it, <name>_floor.png)')
+                        '(and next to it its floor picture, <name>_floor.png, '
+                        'and its walls for the referee, <name>_walls.json)')
     parser.add_argument('--picture', help='save the track seen from above to this .png file')
     parser.add_argument('--show', action='store_true',
                         help='open a window with the track seen from above')
@@ -48,6 +50,8 @@ def main():
         floor_picture(floor_box(track, pieces)[1], picture_path)
         with open(arguments.world, 'w') as file:
             file.write(world(name, track, pieces, os.path.basename(picture_path)))
+        with open(os.path.splitext(arguments.world)[0] + '_walls.json', 'w') as file:
+            json.dump(wall_faces(pieces, track['wall']['thickness']), file)
     if arguments.picture or arguments.show:
         import matplotlib
         if not arguments.show:

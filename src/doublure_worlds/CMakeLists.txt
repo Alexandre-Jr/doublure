@@ -20,7 +20,7 @@ if(BUILD_TESTING)
 endif()
 
 # Generated worlds: one per track file, tracks/<name>.yaml -> worlds/<name>.sdf,
-# with its floor picture worlds/<name>_floor.png.
+# with its floor picture worlds/<name>_floor.png and its walls worlds/<name>_walls.json.
 # A track that breaks the rules or does not close stops the build.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 file(GLOB track_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tracks/*.yaml)
@@ -31,13 +31,14 @@ foreach(track_file ${track_files})
   get_filename_component(name ${track_file} NAME_WE)
   set(world ${CMAKE_CURRENT_BINARY_DIR}/worlds/${name}.sdf)
   set(floor ${CMAKE_CURRENT_BINARY_DIR}/worlds/${name}_floor.png)
+  set(walls ${CMAKE_CURRENT_BINARY_DIR}/worlds/${name}_walls.json)
   add_custom_command(
-    OUTPUT ${world} ${floor}
+    OUTPUT ${world} ${floor} ${walls}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/worlds
     COMMAND ${Python3_EXECUTABLE} ${generator} ${track_file} --world ${world}
     DEPENDS ${track_file} ${generator_files}
     COMMENT "Generating world ${name} from tracks/${name}.yaml")
-  list(APPEND generated_worlds ${world} ${floor})
+  list(APPEND generated_worlds ${world} ${floor} ${walls})
 endforeach()
 add_custom_target(generated_worlds ALL DEPENDS ${generated_worlds})
 install(FILES ${generated_worlds} DESTINATION share/${PROJECT_NAME}/worlds)
