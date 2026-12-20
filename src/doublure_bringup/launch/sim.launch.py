@@ -99,7 +99,12 @@ def generate_launch_description():
             description='true: time the laps, tell the collisions and the faults'),
         DeclareLaunchArgument(
             'ideal', default_value='true', choices=['true', 'false'],
-            description='false: sensors and steering with the errors of the real ones'),
+            description='false: sensors, steering, motor and battery with the errors of the real '
+                        'ones'),
+        DeclareLaunchArgument(
+            'battery', default_value='0.0',
+            description='volts at rest at the start, as a voltmeter reads them; '
+                        '0: drive voltage of the car file'),
         DeclareLaunchArgument(
             'seed', default_value='-1',
             description='with ideal:=false, 0 or more: draws the same errors each time'),
@@ -122,9 +127,11 @@ def generate_launch_description():
         Node(package='doublure_actuators', executable='steering',
              parameters=[{'car_file': car_file, 'use_sim_time': True,
                           'ideal': LaunchConfiguration('ideal')}]),
-        # Turns /cmd/throttle into a torque on each wheel (motor model).
+        # Turns /cmd/throttle into a torque on each wheel (motor and battery model).
         Node(package='doublure_actuators', executable='throttle',
-             parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal')}]),
+             parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal'),
+                          'battery': ParameterValue(LaunchConfiguration('battery'),
+                                                    value_type=float)}]),
         # Publishes /encoder/angular_speed from the wheel speeds.
         Node(package='doublure_sensors', executable='encoder',
              parameters=[{'car_file': car_file}]),
@@ -135,9 +142,9 @@ def generate_launch_description():
         # Publishes /ultrasonic/rear: the nearest echo of the simulated cone.
         Node(package='doublure_sensors', executable='ultrasonic',
              parameters=[{'car_file': car_file}]),
-        # Publishes /battery: a constant voltage, stamped with the simulation time.
+        # Publishes /battery, from the voltage of the battery model.
         Node(package='doublure_sensors', executable='battery',
-             parameters=[{'car_file': car_file, 'use_sim_time': True}]),
+             parameters=[{'use_sim_time': True}]),
         # Optional: times the laps, shows them here and publishes /sim/lap_time.
         Node(package='doublure_referee', executable='lap_timer', output='screen',
              parameters=[{'car_file': car_file, 'track_file': track_file}],

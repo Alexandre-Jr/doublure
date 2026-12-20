@@ -1,4 +1,4 @@
-"""Drive battery: a constant voltage, as read by the Arduino of the real car."""
+"""Drive battery: its voltage, as read by the Arduino of the real car."""
 
 from math import nan
 
@@ -6,28 +6,28 @@ import rclpy
 from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import BatteryState
-import yaml
+from std_msgs.msg import Float32
 
 
 class Battery(Node):
-    """Publishes /battery with the voltage of the car file."""
+    """
+    Receives the voltage of the battery model, publishes /battery.
+
+    The battery is modelled with the motor (doublure_actuators/battery.py): they
+    depend on each other at each physics step. The throttle node sends its
+    voltage at the rate of the Arduino.
+    """
 
     def __init__(self):
         super().__init__('battery')
-        car_file = self.declare_parameter('car_file', '').value
-        with open(car_file) as file:
-            car = yaml.safe_load(file)
-        battery = car['battery']
-        self.voltage = battery['voltage']
-
         self.publisher = self.create_publisher(BatteryState, 'battery', 1)
-        self.create_timer(1 / battery['rate'], self.publish)
+        self.create_subscription(Float32, 'sim/battery_voltage', self.publish, 1)
 
-    def publish(self):
+    def publish(self, voltage):
         """Publish the voltage; every other number is unmeasured: NaN, not 0."""
         message = BatteryState()
         message.header.stamp = self.get_clock().now().to_msg()
-        message.voltage = float(self.voltage)
+        message.voltage = voltage.data
         # A new message has 0 everywhere: percentage 0 would read as empty.
         message.temperature = nan
         message.current = nan

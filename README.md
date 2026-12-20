@@ -57,7 +57,8 @@ ros2 launch doublure_bringup sim.launch.py
 | `car:=` | the car: a file of [`config/`](src/doublure_description/config/), without `.yaml` | `ensta_yellow_covapsy2627` |
 | `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
 | `referee:=` | `true`: [the referee](#the-referee) times the laps, tells the collisions and the faults | `false` |
-| `ideal:=` | `false`: the LiDAR, the steering and the motor make the errors of the real ones (noise, lost rays, sweep, delay; gain, offset, play; weaker reverse, slow start) | `true` |
+| `ideal:=` | `false`: the LiDAR, the steering, the motor and the battery make the errors of the real ones (noise, lost rays, sweep, delay; gain, offset, play; weaker reverse, slow start; discharge, drop under load) | `true` |
+| `battery:=` | the battery at the start, in volts at rest, as a voltmeter reads it: the motor is stronger with a fuller one; `0` takes the `drive: voltage` of the car | `0` |
 | `seed:=` | with `ideal:=false`, a number: the same errors each time; -1 draws a new one, shown in the terminal | `-1` |
 | `record:=` | `true`: [records the run](#record-and-replay) | `false` |
 
@@ -222,9 +223,11 @@ Doublure needs **ROS 2 Jazzy** and **Gazebo Harmonic**, so Ubuntu 24.04.
 ## Status
 
 Draft. Every topic of the contract works: the two commands (steering, and
-throttle through a model of the ESC and the motor) and the five sensors (LiDAR,
-camera, speed encoder, rear ultrasonic, battery voltage), plus `/tf_static`.
-The sensors are ideal, without noise. Most values of the car are provisional,
+throttle through a model of the ESC, the motor and the battery) and the five
+sensors (LiDAR, camera, speed encoder, rear ultrasonic, battery voltage), plus
+`/tf_static`. With `ideal:=false`, the LiDAR, the steering, the motor and the
+battery make the errors of the real ones; the encoder, the ultrasonic sensor and
+the camera are still ideal. Most values of the car are provisional,
 not measured (see the comments in its YAML file and its profile).
 
 ## Context

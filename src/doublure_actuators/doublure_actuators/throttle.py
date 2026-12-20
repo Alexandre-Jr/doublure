@@ -1,5 +1,6 @@
-"""Turns the throttle of the robot into a torque on each wheel (motor model)."""
+"""Turns the throttle of the robot into a torque on each wheel (motor and battery model)."""
 
+from doublure_actuators.battery import at_voltage, Battery, drawn_current
 import rclpy
 from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
@@ -73,7 +74,7 @@ def drive_force(effort, speed, max_force, top_speed, can_reverse, neutral_brake,
 
 
 class Throttle(Node):
-    """Receives /cmd/throttle, publishes the torque of each wheel."""
+    """Receives /cmd/throttle, publishes the torque of each wheel and the battery voltage."""
 
     def __init__(self):
         super().__init__('throttle')
@@ -82,15 +83,27 @@ class Throttle(Node):
             car = yaml.safe_load(file)
         self.radius = car['wheels']['radius']
         self.drive = car['drive']  # its errors, and its limits
+        self.battery = car['battery']
         self.effort = 0.0  # output of the ESC; CONTRACT.md: neutral before the first command
         # ideal: without the errors, only the limits of the ESC (deadband, reverse delay, brake).
         self.ideal = self.declare_parameter('ideal', False).value
         self.punch = Punch(0.0 if self.ideal else self.drive['response_time'])
+        # battery: its voltage at rest at the start, as a voltmeter reads it; 0: the
+        # one the motor of the car file is given at. Ideal: it stays there.
+        self.voltage = self.declare_parameter('battery', 0.0).value or self.drive['voltage']
+        self.cells = Battery(self.voltage, self.battery)
+        low, high = self.battery['curve'][0][1], self.battery['curve'][-1][1]
+        if not low <= self.voltage <= high:
+            self.get_logger().warning(
+                f'battery {self.voltage} V: outside the curve of the car file ({low} to {high} V)')
+        self.next_report = 0.0  # s, simulation time of the next voltage message
         self.last_time = None  # s, simulation time of the last physics update
         self.negative_since = None  # s, simulation time of the first negative throttle
 
         self.wheels = {
             wheel: self.create_publisher(Float64, f'sim/drive/{wheel}', 1) for wheel in WHEELS}
+        # What the Arduino reads: the doublure_sensors battery node publishes it.
+        self.voltage_publisher = self.create_publisher(Float32, 'sim/battery_voltage', 1)
         self.create_subscription(Float32, 'cmd/throttle', self.on_command, 1)
         self.create_subscription(JointState, 'sim/joint_states', self.on_joint_states, 1)
 
@@ -100,7 +113,7 @@ class Throttle(Node):
         self.effort = effort if self.ideal else weak_reverse(effort, self.drive)
 
     def on_joint_states(self, message):
-        """Torque for the current speed, at each physics update."""
+        """Torque for the current speed and voltage, at each physics update."""
         now = message.header.stamp.sec + message.header.stamp.nanosec * 1e-9
         step = 0.0 if self.last_time is None else max(0.0, now - self.last_time)
         self.last_time = now
@@ -116,11 +129,26 @@ class Throttle(Node):
                  for wheel in WHEELS]
         speed = sum(spins) / len(spins) * self.radius
         effort = self.punch.follow(self.effort, step)
-        force = drive_force(effort, speed, self.drive['max_force'], self.drive['top_speed'],
+        force = drive_force(at_voltage(effort, self.voltage, self.drive), speed,
+                            self.drive['max_force'], self.drive['top_speed'],
                             can_reverse, self.drive['neutral_brake'], self.effort == 0)
         torque = force * self.radius / 4
         for publisher in self.wheels.values():
             publisher.publish(Float64(data=torque))
+        if not self.ideal:  # the voltage of the next step
+            current = drawn_current(force, effort, self.drive, self.battery)
+            self.voltage = self.cells.drain(current, step)
+        self.report_voltage(now)
+
+    def report_voltage(self, now):
+        """Publish the voltage at the rate of the Arduino, in simulation time."""
+        period = 1 / self.battery['rate']
+        if abs(now - self.next_report) > period:
+            self.next_report = now  # first message, or the simulation time jumped
+        if now < self.next_report:
+            return
+        self.next_report += period
+        self.voltage_publisher.publish(Float32(data=float(self.voltage)))
 
 
 def main():
