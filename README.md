@@ -39,6 +39,7 @@ simulated car or the real one.
   - [`doublure_teleop`](src/doublure_teleop/): drive the car by hand.
   - [`doublure_reset`](src/doublure_reset/): puts the car back at the start.
   - [`doublure_referee`](src/doublure_referee/): watches the race (optional).
+  - [`doublure_replay`](src/doublure_replay/): replays a recording like a video, in RViz and a window.
   - [`doublure_ui`](src/doublure_ui/): what the windows share: colours, symbols, meters, sizes.
 - [`docker/`](docker/): the development container.
 - [`scripts/`](scripts/): build and clean the workspace.
@@ -155,7 +156,7 @@ RViz shows the car with its LiDAR (red points), its rear ultrasonic sensor
 ros2 run rqt_image_view rqt_image_view /camera/image_raw
 ```
 
-### Record a run
+### Record and replay
 
 Add `record:=true` to record a run:
 
@@ -170,6 +171,23 @@ true state of the car, the laps and the resets. To see what it contains:
 ```bash
 ros2 bag info rosbag2_<date>
 ```
+
+To replay it, close the simulation first (both use the same topics), then:
+
+```bash
+ros2 launch doublure_replay replay.launch.py bag:=rosbag2_<date>
+```
+
+RViz shows the sensors, and a window the commands the car received at each instant:
+
+| Control | Does |
+| --- | --- |
+| the round button, or space | plays or pauses |
+| the double triangles, or left and right arrows | jumps 5 s |
+| the wave (the speed of the car) | click or drag to go to any instant; it marks the laps and the resets |
+| **0.25x** to **2x** | changes the speed |
+
+The window can be resized; closing it closes the replay.
 
 ### Add a race track
 
