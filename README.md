@@ -137,7 +137,7 @@ To replay it, close the simulation first: both use the same topics.
 ros2 launch doublure_replay replay.launch.py bag:=rosbag2_<date>
 ```
 
-<img src="assets/replay.gif" alt="RViz with the sensors, above the replay window" width="720">
+<img src="assets/replay.gif" alt="RViz with the sensors, above the replay window and its list of events" width="800">
 
 RViz shows the sensors; the window, the commands the car received at that instant.
 The wave is the speed of the car: click or drag it to go anywhere. The marks are the
