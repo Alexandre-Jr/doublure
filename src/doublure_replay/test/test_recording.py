@@ -1,6 +1,7 @@
 """Finding the command of an instant."""
 
-from doublure_replay.recording import last_before
+from doublure_replay.recording import car_name, last_before, wheel_angle
+import pytest
 
 MESSAGES = [(1.0, 'a'), (2.0, 'b'), (4.0, 'c')]
 
@@ -23,3 +24,28 @@ def test_after_the_last_message():
 
 def test_without_messages():
     assert last_before([], 1.0) is None
+
+
+def test_car_name():
+    assert car_name('<?xml version="1.0"?>\n<robot name="generic">') == 'generic'
+    assert car_name('<robot>') is None
+
+
+def test_wheel_angle():
+    from math import cos, sin
+
+    from geometry_msgs.msg import TransformStamped
+    from tf2_msgs.msg import TFMessage
+
+    def turned(frame, angle):
+        transform = TransformStamped()
+        transform.child_frame_id = frame
+        transform.transform.rotation.z, transform.transform.rotation.w = (
+            sin(angle / 2), cos(angle / 2))
+        return transform
+
+    both = TFMessage(transforms=[turned('front_left_steering', 0.22),
+                                 turned('front_right_steering', 0.18),
+                                 turned('rear_left_wheel', 1.0)])
+    assert wheel_angle(both) == pytest.approx(0.2)
+    assert wheel_angle(TFMessage(transforms=[turned('rear_left_wheel', 1.0)])) is None

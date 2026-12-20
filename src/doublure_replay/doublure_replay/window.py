@@ -1,13 +1,14 @@
 """Replay a recording like music, with the commands of each instant; RViz has the picture."""
 
+from math import copysign
 import os
 import signal
 
 from ament_index_python.packages import get_package_share_directory
 from doublure_replay.event_list import EventList, WIDTH as LIST_WIDTH
 from doublure_replay.player import Player
-from doublure_replay.recording import (EVENT, LAP, Recording, RESET, SPEED, STEERING, TEXTS,
-                                       THROTTLE)
+from doublure_replay.recording import (BATTERY, CAR_STATE, EVENT, LAP, last_before, Recording,
+                                       RESET, SPEED, STEERING, TEXTS, THROTTLE, true_speed)
 from doublure_ui.drawing import (BACKGROUND, box, circle, FAINT, GREEN, polygon, RED, SURFACE,
                                  TEXT, YELLOW)
 from doublure_ui.panel import MARGIN, Meter, Panel
@@ -18,15 +19,16 @@ from rclpy.signals import SignalHandlerOptions
 KINDS = {'collision': '#f08c2e', 'scrape': '#e6cfa8', 'wrong way': '#c77dff',
          'stopped': '#5bc0eb', 'flipped': '#ff5fa2', 'off track': RED, 'reset': FAINT}
 # Places in the window, in pixels at its normal size
-WIDTH, HEIGHT = 640, 352
+WIDTH, HEIGHT = 640, 396
 WAVE, WAVE_HEIGHT = 134, 60  # top of the wave, and its height
 STEP, STROKE = 5, 3  # from one stroke of the wave to the next, and its width
 # In a larger window, letters and buttons stop growing: the room goes to the wave,
 # then around everything.
 LARGEST = 1.3  # times the normal size
 TALLEST = 260  # height of the wave
-# Below the wave, from the bottom of the content
-TIMES, CONTROLS, METERS = 144, 100, 28
+# Below the wave, from the bottom of the content: two rows of meters, the
+# commands above, what the car did below.
+TIMES, CONTROLS, COMMANDS, MEASURES = 188, 144, 72, 28
 
 PERIOD = 50  # ms, between two updates
 JUMP = 5.0  # s, of the buttons and the arrow keys
@@ -34,6 +36,7 @@ RATES = (0.25, 0.5, 1.0, 2.0)
 # The player closes at the end of the recording: pause a little before.
 END = 0.2  # s, at normal speed
 MAX_THROTTLE, MAX_STEERING = 1.0, 0.35  # full meter: full throttle, rad
+EMPTY, FULL = 7.3, 8.2  # V, of the battery meter, for a car without its car file
 
 
 def clock(seconds):
@@ -51,8 +54,15 @@ class Window(Panel):
             LARGEST)
         self.node = node
         self.recording = recording
-        self.title = title
         self.player = Player(node, recording)
+        car = recording.car
+        # encoder to m/s, or None; the battery meter, from empty to full
+        self.metres_per_radian = (car['wheels']['radius'] / car['encoder']['gear_ratio']
+                                  if car else None)
+        curve = car['battery']['curve'] if car else [(0, EMPTY), (1, FULL)]
+        self.empty, self.full = curve[0][1], curve[-1][1]
+        errors = recording.errors()
+        self.title = f'{title} · {errors}' if errors else title
         self.dragged = None  # s, where the mouse holds the wave
         self.list = EventList(self, recording.start, self.events(), self.go_to)
         self.list_open = False
@@ -99,19 +109,32 @@ class Window(Panel):
         self.elapsed = self.number(MARGIN, y, '', TEXT, 'w')
         self.number(self.right, y, clock(self.recording.end - self.recording.start), FAINT, 'e')
         self.draw_controls()
-        y, width = self.end - METERS, (self.right - MARGIN - 32) / 2
+        y, width = self.end - COMMANDS, (self.right - MARGIN - 32) / 2
         self.throttle = Meter(self, MARGIN, y, width, 'Throttle')
         self.steering = Meter(self, self.right - width, y, width, 'Steering')
+        y = self.end - MEASURES
+        self.speed = Meter(self, MARGIN, y, width, 'Speed')
+        self.battery = Meter(self, self.right - width, y, width, 'Battery', centred=False)
 
     def draw_wave(self):
-        """Draw the speed of the car along the recording, like the wave of a sound."""
+        """
+        Draw the speed of the car along the recording, like the wave of a sound.
+
+        Its true speed, not what the encoder read; from the encoder only in a
+        recording without the true one.
+        """
         # Under the strokes: a click between two of them counts too.
         self.rectangle(MARGIN, self.wave, self.right, self.bottom, BACKGROUND, 'wave')
         speeds = [0.0] * (int((self.right - MARGIN) / STEP) + 1)  # the highest in each stroke
-        for time, message in self.recording.messages[SPEED]:
+        states = self.recording.messages[CAR_STATE]
+        samples = ([(time, true_speed(state)) for time, state in states] if states else
+                   [(time, message.data) for time, message in self.recording.messages[SPEED]])
+        for time, speed in samples:
             index = int((self.to_pixel(time) - MARGIN) / STEP)
-            speeds[index] = max(speeds[index], abs(message.data))
+            speeds[index] = max(speeds[index], abs(speed))
         highest = max(speeds) or 1.0
+        # Full speed meter: the fastest of the recording
+        self.top_speed = highest if states else 1.0
         middle = (self.wave + self.bottom) / 2
         self.strokes = []
         for index, speed in enumerate(speeds[:-1]):
@@ -303,16 +326,47 @@ class Window(Panel):
         else:
             self.throttle.show(throttle.data / MAX_THROTTLE,
                                GREEN if throttle.data >= 0 else RED, f'{throttle.data:+.2f}')
+        # Positive = left in the contract, but right on the screen.
+        wheels = last_before(self.recording.wheels, now)
+        self.steering.mark(None if wheels is None else -wheels / MAX_STEERING)
+        real = '' if wheels is None else f', wheels {wheels:+.2f}'
         if steering is None:
-            self.steering.show(0.0, YELLOW, 'no command')
+            self.steering.show(0.0, YELLOW, 'no command' + real)
         else:
-            # Positive = left in the contract, but right on the screen.
             self.steering.show(-steering.data / MAX_STEERING, YELLOW,
-                               f'{steering.data:+.2f} rad')
+                               f'{steering.data:+.2f} rad{real}')
+        self.show_speed(now)
+        self.show_battery(now)
         text = self.recording.at(TEXTS, now)
         text = '' if text is None else f'{text.name}: {text.msg}'
         self.canvas.itemconfig(
             self.message, text=text if len(text) <= 120 else text[:117] + '...')
+
+    def show_speed(self, now):
+        """Fill the speed meter with the true speed; mark what the encoder read."""
+        state = self.recording.at(CAR_STATE, now)
+        encoder = self.recording.at(SPEED, now)
+        speed = 0.0 if state is None else true_speed(state)
+        if encoder is None:
+            read, mark = '', None
+        elif self.metres_per_radian is None:
+            read, mark = f', encoder {encoder.data:.0f} rad/s', None
+        else:
+            # The encoder has no direction: on the side the car goes.
+            metres = encoder.data * self.metres_per_radian
+            read, mark = f', encoder {metres:.2f}', copysign(metres, speed) / self.top_speed
+        text = 'no speed' + read if state is None else f'{speed:+.2f} m/s{read}'
+        self.speed.show(speed / self.top_speed, GREEN if speed >= 0 else RED, text)
+        self.speed.mark(mark)
+
+    def show_battery(self, now):
+        """Fill the battery meter from empty to full."""
+        battery = self.recording.at(BATTERY, now)
+        if battery is None:
+            self.battery.show(0.0, YELLOW, 'no voltage')
+            return
+        share = (battery.voltage - self.empty) / (self.full - self.empty)
+        self.battery.show(share, YELLOW, f'{battery.voltage:.2f} V')
 
     def run(self):
         """Run until the window closes, or Ctrl+C."""

@@ -1,15 +1,26 @@
 """What the window needs from a recording, read once from its file."""
 
 from bisect import bisect_right
+from math import atan2, copysign, hypot
+import os
+import re
 
+from ament_index_python.packages import get_package_share_directory
 from rclpy.serialization import deserialize_message
 from rosbag2_py import ConverterOptions, SequentialReader, StorageFilter, StorageOptions
 from rosidl_runtime_py.utilities import get_message
+import yaml
 
 THROTTLE, STEERING = '/cmd/throttle', '/cmd/steering_angle'
 RESET, LAP, TEXTS = '/sim/car_reset', '/sim/lap_time', '/rosout'
 EVENT = '/sim/event'  # of the referee, such as 'collision: wall, front, at 1.2 m/s'
-SPEED = '/encoder/angular_speed'
+SPEED = '/encoder/angular_speed'  # what the robot read
+CAR_STATE = '/sim/car_state'  # what really happened
+BATTERY = '/battery'
+DESCRIPTION = '/robot_description'  # named after the car file
+TF = '/tf'  # where the front wheels really point
+STEERING_FRAMES = ('front_left_steering', 'front_right_steering')
+WHEEL_PERIOD = 0.02  # s, between two angles of the wheels kept: /tf comes 1000 times a second
 # What RViz draws and changes with time.
 SENSORS = ('/scan', '/sim/scan_perfect', '/camera/image_raw', '/ultrasonic/rear', '/tf')
 # Nodes whose texts say nothing about the car: the recorder and the bridges.
@@ -26,14 +37,40 @@ def last_before(messages, now):
     return messages[index - 1][1] if index > 0 else None
 
 
+def true_speed(state):
+    """Speed of the car in m/s, from /sim/car_state: negative backwards."""
+    linear = state.twist.twist.linear  # in the frame of the car
+    return copysign(hypot(linear.x, linear.y), linear.x)
+
+
+def wheel_angle(transforms):
+    """
+    Return where the front wheels point in a /tf message, rad, positive = left; or None.
+
+    The mean of the two: like the one virtual front wheel of the command, within
+    a few thousandths of a radian (Ackermann).
+    """
+    angles = [2 * atan2(transform.transform.rotation.z, transform.transform.rotation.w)
+              for transform in transforms.transforms
+              if transform.child_frame_id in STEERING_FRAMES]
+    return sum(angles) / len(angles) if len(angles) == len(STEERING_FRAMES) else None
+
+
+def car_name(description):
+    """Return the name of the car file in a URDF, or None."""
+    found = re.search(r'<robot\s+name="([^"]+)"', description)
+    return found.group(1) if found else None
+
+
 class Recording:
-    """The commands, speed, events and texts of a recording, each with its time (s)."""
+    """The commands, speeds, events, battery and texts of a recording, each with its time (s)."""
 
     def __init__(self, path):
-        kept = THROTTLE, STEERING, RESET, LAP, EVENT, SPEED, TEXTS
+        kept = THROTTLE, STEERING, RESET, LAP, EVENT, SPEED, CAR_STATE, BATTERY, DESCRIPTION, TEXTS
         self.messages = {topic: [] for topic in kept}
         # Of the sensors only where each message is: the images would fill the memory.
         self.places = {topic: [] for topic in SENSORS}  # (s, the same in ns)
+        self.wheels = []  # (s, angle of the front wheels)
         self.start = None
 
         self.reader = reader = SequentialReader()
@@ -47,12 +84,47 @@ class Recording:
             self.end = time
             if topic in self.places:
                 self.places[topic].append((time, nanoseconds))
+            if topic == TF and (not self.wheels or time - self.wheels[-1][0] >= WHEEL_PERIOD):
+                angle = wheel_angle(deserialize_message(data, get_message(self.types[topic])))
+                if angle is not None:
+                    self.wheels.append((time, angle))
             if topic in self.messages:
                 message = deserialize_message(data, get_message(self.types[topic]))
                 if topic != TEXTS or not message.name.startswith(SILENT):
                     self.messages[topic].append((time, message))
         if self.start is None:
             raise ValueError(f'{path} is empty')
+        self.car = self.read_car()
+
+    def read_car(self):
+        """
+        Return the car file of the recording, or None.
+
+        Found by the name of the URDF: None for a recording made before the URDF
+        had it, or for a car file that is no longer there.
+        """
+        if not self.messages[DESCRIPTION]:
+            return None
+        name = car_name(self.messages[DESCRIPTION][0][1].data)
+        if name is None:
+            return None
+        path = os.path.join(get_package_share_directory('doublure_description'), 'config',
+                            f'{name}.yaml')
+        if not os.path.isfile(path):
+            return None
+        with open(path) as file:
+            return yaml.safe_load(file)
+
+    def errors(self):
+        """Return with which errors it was recorded, from the texts of the nodes; or ''."""
+        seeds = []
+        for _, text in self.messages[TEXTS]:
+            if text.msg.startswith('Ideal '):
+                return 'ideal'
+            found = re.fullmatch(r'Realistic .*, seed (\d+)', text.msg)
+            if found and found.group(1) not in seeds:
+                seeds.append(found.group(1))
+        return f"ideal:=false, seed {', '.join(seeds)}" if seeds else ''
 
     def at(self, topic, now):
         """Return the message of a topic that was valid at this time, or None."""

@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
-<robot name="tt02" xmlns:xacro="http://www.ros.org/wiki/xacro">
+<!-- Named after its car file: a recording then tells which car it was. -->
+<robot name="$(arg car)" xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:arg name="car" default="ensta_yellow_covapsy2627"/>
   <!-- false: sensors with the errors of the real ones (doublure_sensors) -->
   <xacro:arg name="ideal" default="true"/>

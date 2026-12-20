@@ -130,21 +130,42 @@ class Panel:
 
 
 class Meter:
-    """The bar of a command, empty in the middle for zero."""
+    """
+    The bar of a value, with its number.
 
-    def __init__(self, panel, x, y, width, name):
-        self.panel, self.y, self.width = panel, y, width
+    centred: a signed value, filled from the middle, empty for zero; otherwise
+    filled from the left.
+    """
+
+    def __init__(self, panel, x, y, width, name, centred=True):
+        self.panel, self.x, self.y, self.width = panel, x, y, width
+        self.centred = centred
         self.middle = x + width / 2
         panel.text(x, y - 16, name, FAINT, anchor='w')
         self.number = panel.number(x + width, y - 16, '', TEXT, 'e')
         panel.rectangle(x, y, x + width, y + 8, SURFACE)
         self.bar = panel.rectangle(0, 0, 0, 0, SURFACE)
-        panel.rectangle(self.middle - 0.5, y - 3, self.middle + 0.5, y + 11, TEXT)
+        if centred:
+            panel.rectangle(self.middle - 0.5, y - 3, self.middle + 0.5, y + 11, TEXT)
+        self.tick = panel.rectangle(0, 0, 0, 0, TEXT)  # hidden until mark
+
+    def to_x(self, length):
+        """Return where a length is: -1 to 1 from the middle, or 0 to 1 from the left."""
+        if self.centred:
+            return self.middle + self.width / 2 * max(-1.0, min(length, 1.0))
+        return self.x + self.width * max(0.0, min(length, 1.0))
 
     def show(self, length, colour, text):
-        """Fill it from the middle: length from -1 (all left) to 1 (all right)."""
-        end = self.middle + self.width / 2 * max(-1.0, min(length, 1.0))
-        self.panel.place(
-            self.bar, min(self.middle, end), self.y, max(self.middle, end), self.y + 8)
+        """Fill it up to length, and write text as its number."""
+        start, end = self.middle if self.centred else self.x, self.to_x(length)
+        self.panel.place(self.bar, min(start, end), self.y, max(start, end), self.y + 8)
         self.panel.canvas.itemconfig(self.bar, fill=colour)
         self.panel.canvas.itemconfig(self.number, text=text)
+
+    def mark(self, length):
+        """Draw a thin mark across the bar at a second value; None hides it."""
+        if length is None:
+            self.panel.place(self.tick, 0, 0, 0, 0)
+            return
+        x = self.to_x(length)
+        self.panel.place(self.tick, x - 1, self.y - 4, x + 1, self.y + 12)
