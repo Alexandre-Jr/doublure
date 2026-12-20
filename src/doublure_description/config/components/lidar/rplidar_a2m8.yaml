@@ -8,3 +8,9 @@ range_max: 12.0            # datasheet
 field_of_view: 6.283185    # rad, a full turn, datasheet
 points_per_turn: 400       # 4000 samples/s at 10 Hz (Deep-Drive-APEX docs); up to 8000 samples/s in other modes
 rate: 10                   # same docs
+# Imperfections, added by the node lidar of doublure_sensors.
+# Standard deviation of the noise: noise_base + noise_per_metre * distance.
+noise_base: 0.001          # [guess] m, as measured on the A2M12
+noise_per_metre: 0.002     # [guess] same
+scale_error: 0.01          # [guess] as the A2M12 (0.01 = reads 1 % too far): measure it
+lost_rays: 0.17            # [measured] share of the rays that come back empty: blue car, standing still for 60 s

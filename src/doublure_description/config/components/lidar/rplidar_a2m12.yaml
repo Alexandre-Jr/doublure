@@ -7,3 +7,9 @@ range_max: 12.0            # datasheet
 field_of_view: 6.283185   # rad, a full turn, datasheet
 points_per_turn: 1600      # datasheet: 16000 samples/s at 10 Hz
 rate: 10                   # datasheet: 5 to 15 Hz, 10 typical
+# Imperfections, added by the node lidar of doublure_sensors.
+# Standard deviation of the noise: noise_base + noise_per_metre * distance.
+noise_base: 0.001          # [measured] m, car standing still, logs of February and April 2026:
+noise_per_metre: 0.002     # [measured] about 2 mm at 0.5 m, 6 mm at 2.5 m, 9 mm at 4 m
+scale_error: 0.01          # [datasheet] the largest one, up to 3 m (0.01 = reads 1 % too far): measure it
+lost_rays: 0.17            # [guess] share of the rays that come back empty: 17 % on the A2M8 of the blue car

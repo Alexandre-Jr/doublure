@@ -96,6 +96,12 @@ def generate_launch_description():
             'referee', default_value='false', choices=['true', 'false'],
             description='true: time the laps, tell the collisions and the faults'),
         DeclareLaunchArgument(
+            'ideal', default_value='true', choices=['true', 'false'],
+            description='false: sensors with the errors of the real ones'),
+        DeclareLaunchArgument(
+            'seed', default_value='-1',
+            description='with ideal:=false, 0 or more: draws the same errors each time'),
+        DeclareLaunchArgument(
             'record', default_value='false', choices=['true', 'false'],
             description='true: record the topics in rosbag2_<date>/, in the current folder'),
         # Gazebo with the world; -r starts the physics at once, -s only the server.
@@ -119,9 +125,10 @@ def generate_launch_description():
         # Publishes /encoder/angular_speed from the wheel speeds.
         Node(package='doublure_sensors', executable='encoder',
              parameters=[{'car_file': car_file}]),
-        # Publishes /scan: the simulated scan, without what is too near.
-        Node(package='doublure_sensors', executable='lidar',
-             parameters=[{'car_file': car_file}]),
+        # Publishes /scan: the simulated scan, with the errors of the real sensor.
+        Node(package='doublure_sensors', executable='lidar', output='screen',
+             parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal'),
+                          'seed': LaunchConfiguration('seed')}]),
         # Publishes /ultrasonic/rear: the nearest echo of the simulated cone.
         Node(package='doublure_sensors', executable='ultrasonic',
              parameters=[{'car_file': car_file}]),
