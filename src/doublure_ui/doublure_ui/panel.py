@@ -5,7 +5,7 @@ import tkinter
 from doublure_ui.drawing import BACKGROUND, FAINT, picture, SURFACE, TEXT
 
 SMALLEST = 0.7  # of the normal size
-DELAY = 40  # ms without a new size, before drawing: not at each pixel of the mouse
+DELAY = 40  # ms, between two drawings while the size changes: not at each pixel of the mouse
 ICON, SQUARES = 128, 16  # pixels of an icon file, and squares it was drawn with
 MARGIN = 24  # at the left and at the right
 
@@ -25,7 +25,7 @@ class Panel:
     def __init__(self, title, icon, width, height):
         self.normal = width, height
         self.size = None  # pixels
-        self.drawing = None  # the next call of redraw, waiting for DELAY
+        self.drawing = False  # whether a redraw waits for DELAY
         self.window = tkinter.Tk(className=title)  # name in the task bar
         self.window.title(title)
         self.window.minsize(round(width * SMALLEST), round(height * SMALLEST))
@@ -41,14 +41,18 @@ class Panel:
         raise NotImplementedError
 
     def on_resize(self, event):
-        """Draw again once the size stops changing."""
-        if self.drawing is not None:
-            self.window.after_cancel(self.drawing)
-        self.drawing = self.window.after(DELAY, self.redraw, event.width, event.height)
+        """Draw again soon, at the size the window has then: it may change until there."""
+        if not self.drawing:
+            self.drawing = True
+            self.window.after(DELAY, self.follow_size)
+
+    def follow_size(self):
+        """Draw everything at the size of now."""
+        self.drawing = False
+        self.redraw(self.canvas.winfo_width(), self.canvas.winfo_height())
 
     def redraw(self, width, height):
         """Draw everything for a size of the window, in pixels."""
-        self.drawing = None
         if self.size == (width, height):
             return
         self.size = width, height
