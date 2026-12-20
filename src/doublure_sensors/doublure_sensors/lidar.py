@@ -1,6 +1,7 @@
 """LiDAR: the simulated scan, with the errors and the limits of the real sensor."""
 
 from array import array
+from collections import deque
 import os
 
 import numpy
@@ -97,6 +98,7 @@ class Lidar(Node):
         self.parts = self.spec['parts']  # pictures of Gazebo per turn: see on_picture
         self.picture_of_ray = None  # for each ray, the picture it comes from
         self.turn = None  # the turn being put together: the first picture, then its parts
+        self.waiting = deque()  # finished turns, until their delay is over: (when, scan, ranges)
 
         self.publisher = self.create_publisher(LaserScan, 'scan', 1)
         # The same instant without the errors, to compare them: internal (sim/), not for the robot.
@@ -128,15 +130,21 @@ class Lidar(Node):
         if number == 0:
             self.turn = picture  # the turn starts: it takes the time of this picture
             self.turn_ranges = ranges.copy()
-            self.publish(picture, hide_too_near(ranges, self.spec), self.perfect)
+            self.perfect_ranges = hide_too_near(ranges, self.spec)
         elif self.turn is not None:
             now = self.picture_of_ray == number
             self.turn_ranges[now] = ranges[now]
         if number == self.parts - 1 and self.turn is not None:
             self.turn.scan_time = 1 / self.spec['rate']
-            self.publish(self.turn, measure(self.turn_ranges, self.spec, self.random),
-                         self.publisher)
+            end = time + self.turn.scan_time / self.parts
+            self.waiting.append((end + self.spec['delay'], self.turn, self.perfect_ranges,
+                                 measure(self.turn_ranges, self.spec, self.random)))
             self.turn = None
+        # The pictures are the clock: in time of the simulation, also when it runs slowly.
+        while self.waiting and self.waiting[0][0] <= time + 1e-6:
+            _, turn, perfect, ranges = self.waiting.popleft()
+            self.publish(turn, perfect, self.perfect)  # both at once, to compare them
+            self.publish(turn, ranges, self.publisher)
 
     def publish(self, scan, ranges, publisher=None):
         """Publish a copy of a scan with these ranges; no measurement = inf in the contract."""

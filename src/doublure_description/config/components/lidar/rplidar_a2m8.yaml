@@ -17,4 +17,6 @@ lost_rays: 0.17            # [measured] share of the rays that come back empty: 
 clockwise: true            # datasheet: the way it turns, seen from above, mounted the right way up
 # The turn takes 1 / rate: the car moves meanwhile. With ideal:=false, Gazebo takes
 # this many pictures per turn; each one gives the rays measured at its moment.
+# From the end of a turn to the robot: the cable, the driver, Linux and ROS.
+delay: 0.03               # [other car] s, 22 to 45 ms on the A2M8 of the blue car: measure it
 parts: 10                  # not a sensor value: 10 costs about 6 % of the speed of the simulation
