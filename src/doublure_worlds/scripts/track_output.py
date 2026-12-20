@@ -29,8 +29,8 @@ MARKING_THICKNESS = 0.001  # m, just above the floor
 WOOD_COLOUR = '0.85 0.75 0.58 1'
 PAINT_COLOURS = {'red': '0.75 0.06 0.02 1', 'green': '0.02 0.62 0.25 1'}
 PAINT_THICKNESS = 0.002  # m, a visual layer on the face, no collision
-# Paint pieces are a little longer than their wall pieces: on the outside of a
-# turn, the faces of two pieces leave a gap of a few millimetres between them.
+# Paint pieces are a little longer than their wall pieces: the wall pieces of a
+# turn meet on its outer face, and the paint lies just outside that face.
 PAINT_OVERLAP = 0.004    # m
 # Not red or green, which the robot looks for on the walls, nor white (wall tops)
 OBSTACLE_COLOUR = [0.1, 0.2, 0.6]  # dark blue

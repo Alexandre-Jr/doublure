@@ -9,7 +9,9 @@ side of the piece that is painted: +1 on its left, -1 on its right.
 
 from math import atan2, ceil, cos, degrees, hypot, pi, radians, sin, tan
 
-ARC_STEP = radians(5)  # largest angle of one wall piece in a turn
+# Largest angle of one wall piece in a turn. The physics pays for every piece;
+# at 10 degrees, a wall of 0.5 m radius is still within 2 mm of a true arc.
+ARC_STEP = radians(10)
 OUTLINE_STEP = 0.02    # m, between the points of an obstacle outline
 
 
@@ -93,15 +95,20 @@ def walls(track):
     # track, green on the right (CoVAPSy rules).
     half = track['width'] / 2 + track['wall']['thickness'] / 2
     lines = [('red', half, -1), ('green', -half, 1)]  # colour, offset b to the left, paint
-    return walk(track.get('origin', (0.0, 0.0, 0.0)), track['segments'], lines)
+    return walk(track.get('origin', (0.0, 0.0, 0.0)), track['segments'], lines,
+                track['wall']['thickness'])
 
 
-def walk(origin, segments, lines):
+def walk(origin, segments, lines, thickness):
     """
     Walk a path of segments; return the wall pieces along it and the end pose.
 
     lines: the walls to build along the path, each one as its colour, its
     offset b to the left of the path, and its painted side.
+    thickness: of the walls. In a turn, the painted faces of the pieces meet on
+    the true arc, so the first one continues the straight: a step of 2 mm there
+    is enough to stop a car that scrapes the wall. The pieces are long enough to
+    meet on the outer face of the turn too: no gaps, they overlap in the wall.
     """
     x, y, yaw = origin
     pieces = []  # each one: (colour, x, y, yaw, length, paint)
@@ -125,11 +132,14 @@ def walk(origin, segments, lines):
             step = angle / n
             for colour, b, paint in lines:
                 r = radius - s * b
+                to_paint = -s * paint * thickness / 2  # from the middle of the wall, outwards
+                r = (r + to_paint) * cos(step / 2) - to_paint
+                length = 2 * (r + thickness / 2) * tan(abs(step) / 2)
                 for i in range(n):
                     phi = yaw + (i + 0.5) * step
                     px, py = left(phi)
                     px, py = cx - s * r * px, cy - s * r * py
-                    pieces.append((colour, px, py, phi, 2 * r * tan(abs(step) / 2), paint))
+                    pieces.append((colour, px, py, phi, length, paint))
             ex, ey = left(yaw + angle)
             x, y = cx - s * radius * ex, cy - s * radius * ey
             yaw += angle
@@ -164,7 +174,8 @@ def wall_pieces(track):
         area = sum(xs[i - 1] * ys[i] - xs[i] * ys[i - 1] for i in range(len(xs))) / 2
         inside_on_left = 1 if area > 0 else -1
         paint = inside_on_left if wall['paint'] == 'inside' else -inside_on_left
-        wall_pieces_, _ = walk(origin, segments, [(wall['colour'], 0.0, paint)])
+        wall_pieces_, _ = walk(origin, segments, [(wall['colour'], 0.0, paint)],
+                               track['wall']['thickness'])
         pieces += wall_pieces_
         outlines.append(([(p[1], p[2]) for p in wall_pieces_], wall['paint']))
     track['outlines'] = outlines
