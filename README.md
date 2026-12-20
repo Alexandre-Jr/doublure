@@ -12,7 +12,7 @@
   <a href="#repository">Repository</a>
 </p>
 
-![A car at the start of the CoVAPSy 2026 track, in Gazebo](assets/simulator.jpg)
+![One lap of the CoVAPSy 2026 track, in Gazebo](assets/simulator.gif)
 
 Doublure is a pure simulator: it contains no robot code. It talks to the
 robot code only through ROS topics, so the same robot code can drive the
@@ -73,6 +73,10 @@ The robot code reads the sensors and sends two commands:
 | **Throttle** (command) | `/cmd/throttle` | `std_msgs/Float32`, from -1 to 1 |
 | **Steering** (command) | `/cmd/steering_angle` | `std_msgs/Float32`, rad, positive = left |
 
+![The car driven by the 2024-25 code of the ENSTA Paris team](assets/robot.gif)
+
+*The car driven by the 2024-25 code of the ENSTA Paris team.*
+
 [`CONTRACT.md`](CONTRACT.md) has the details: units, conventions, time. Topics
 under `/sim/` are not part of it: a real car does not have them.
 
@@ -120,7 +124,7 @@ To replay it, close the simulation first: both use the same topics.
 ros2 launch doublure_replay replay.launch.py bag:=rosbag2_<date>
 ```
 
-<img src="assets/replay.png" alt="RViz with the sensors, above the replay window" width="640">
+<img src="assets/replay.gif" alt="RViz with the sensors, above the replay window" width="720">
 
 RViz shows the sensors; the window, the commands the car received at that instant.
 The wave is the speed of the car, with a mark at each lap and each reset: click or
