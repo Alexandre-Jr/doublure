@@ -38,8 +38,7 @@ def create_car(context):
                  arguments=['-topic', '/robot_description', '-name', 'car',
                             '-x', str(x), '-y', str(y), '-z', '0.05', '-Y', str(yaw)]),
             Node(package='doublure_reset', executable='reset', output='screen',
-                 parameters=[{'world': world, 'x': x, 'y': y, 'yaw': yaw,
-                              'use_sim_time': True}]),
+                 parameters=[{'world': world, 'x': x, 'y': y, 'yaw': yaw}]),
             # The services of Gazebo that the reset uses; their names contain the world.
             Node(package='ros_gz_bridge', executable='parameter_bridge', name='reset_bridge',
                  arguments=[f'/world/{world}/remove@ros_gz_interfaces/srv/DeleteEntity',
