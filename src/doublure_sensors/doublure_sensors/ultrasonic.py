@@ -2,10 +2,26 @@
 
 import os
 
+import numpy
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import LaserScan, Range
 import yaml
+
+
+def noise(distance, spec, random):
+    """Random error, Gaussian: the echo comes back a little early or late, by the surface."""
+    return distance + spec['noise'] * random.normal()
+
+
+def lose_echo(spec, random):
+    """Lost echo: a soft or slanted surface sends nothing back; return True when it happens."""
+    return random.random() < spec['lost_echoes']
+
+
+def whole_cm(distance):
+    """Limit of the firmware, not a fault: it asks the sensor for whole centimetres."""
+    return round(distance, 2)
 
 
 class Ultrasonic(Node):
@@ -24,6 +40,15 @@ class Ultrasonic(Node):
         self.ray_setback = spec['ray_setback']
         self.no_echo = float(spec['no_echo'])
         self.too_close = float(spec['too_close'])
+        self.spec = spec
+        # ideal: without the errors, only the limits. seed: the same one gives the same errors.
+        self.ideal = self.declare_parameter('ideal', False).value
+        seed = self.declare_parameter('seed', -1).value
+        if seed < 0:
+            seed = int(numpy.random.default_rng().integers(10000))
+        self.random = numpy.random.default_rng(seed)
+        self.get_logger().info(
+            'Ideal ultrasonic' if self.ideal else f'Realistic ultrasonic, seed {seed}')
 
         self.publisher = self.create_publisher(Range, 'ultrasonic/rear', 1)
         self.create_subscription(LaserScan, 'sim/ultrasonic_rear', self.on_scan, 1)
@@ -32,6 +57,9 @@ class Ultrasonic(Node):
         """Keep the nearest echo, like the real sensor."""
         # distances from the face: the rays start ray_setback behind it
         echoes = [r - self.ray_setback for r in scan.ranges if r <= scan.range_max]
+        if echoes and not self.ideal:
+            nearest = noise(min(echoes), self.spec, self.random)
+            echoes = [] if lose_echo(self.spec, self.random) else [whole_cm(nearest)]
         message = Range()
         message.header = scan.header
         message.radiation_type = Range.ULTRASOUND

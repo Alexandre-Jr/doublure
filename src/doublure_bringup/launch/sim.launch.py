@@ -141,8 +141,9 @@ def generate_launch_description():
              parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal'),
                           'seed': LaunchConfiguration('seed')}]),
         # Publishes /ultrasonic/rear: the nearest echo of the simulated cone.
-        Node(package='doublure_sensors', executable='ultrasonic',
-             parameters=[{'car_file': car_file}]),
+        Node(package='doublure_sensors', executable='ultrasonic', output='screen',
+             parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal'),
+                          'seed': LaunchConfiguration('seed')}]),
         # Publishes /battery, from the voltage of the battery model.
         Node(package='doublure_sensors', executable='battery',
              parameters=[{'use_sim_time': True}]),

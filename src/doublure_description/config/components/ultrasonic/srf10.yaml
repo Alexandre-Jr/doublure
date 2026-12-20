@@ -11,3 +11,7 @@ ray_setback: 0.005         # m, the rays start this far behind the face (not a s
 # (REP 117); replace with what the real sensor sends once seen on the car.
 no_echo: .inf              # nothing within range_max
 too_close: -.inf           # an obstacle nearer than range_min
+# Errors of the real one, with ideal:=false; see doublure_sensors/ultrasonic.py.
+# Measure: a board 0.3, 0.6 and 1 m behind the car, log the readings.
+noise: 0.01                # [guess] m, standard deviation of the readings
+lost_echoes: 0.02          # [guess] share of the readings with no echo, the board being there
