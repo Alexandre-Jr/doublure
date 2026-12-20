@@ -3,6 +3,7 @@
 from math import pi
 
 import rclpy
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float32
@@ -51,7 +52,10 @@ class Encoder(Node):
 
 def main():
     rclpy.init()
-    rclpy.spin(Encoder())
+    # Wakes up at each step of the physics: the default executor costs 3 to 4 times more.
+    executor = EventsExecutor()
+    executor.add_node(Encoder())
+    executor.spin()
 
 
 if __name__ == '__main__':

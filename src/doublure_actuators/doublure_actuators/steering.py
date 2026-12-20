@@ -5,6 +5,7 @@ from math import atan, tan
 
 import rclpy
 from rclpy.duration import Duration
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from std_msgs.msg import Float32, Float64
 import yaml
@@ -59,7 +60,10 @@ class Steering(Node):
 
 def main():
     rclpy.init()
-    rclpy.spin(Steering())
+    # Wakes up at each step of the physics: the default executor costs 3 to 4 times more.
+    executor = EventsExecutor()
+    executor.add_node(Steering())
+    executor.spin()
 
 
 if __name__ == '__main__':

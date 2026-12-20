@@ -1,6 +1,7 @@
 """Turns the throttle of the robot into a torque on each wheel (motor model)."""
 
 import rclpy
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float32, Float64
@@ -73,7 +74,10 @@ class Throttle(Node):
 
 def main():
     rclpy.init()
-    rclpy.spin(Throttle())
+    # Wakes up at each step of the physics: the default executor costs 3 to 4 times more.
+    executor = EventsExecutor()
+    executor.add_node(Throttle())
+    executor.spin()
 
 
 if __name__ == '__main__':

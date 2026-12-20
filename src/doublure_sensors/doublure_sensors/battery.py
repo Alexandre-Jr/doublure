@@ -3,6 +3,7 @@
 from math import nan
 
 import rclpy
+from rclpy.experimental import EventsExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import BatteryState
 import yaml
@@ -41,7 +42,10 @@ class Battery(Node):
 
 def main():
     rclpy.init()
-    rclpy.spin(Battery())
+    # Wakes up at each step of the physics: the default executor costs 3 to 4 times more.
+    executor = EventsExecutor()
+    executor.add_node(Battery())
+    executor.spin()
 
 
 if __name__ == '__main__':
