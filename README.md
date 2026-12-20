@@ -31,7 +31,7 @@ In that terminal:
 
 ```bash
 scripts/build.sh && source install/setup.bash
-ros2 launch doublure_bringup sim.launch.py world:=covapsy_2026
+ros2 launch doublure_bringup sim.launch.py
 ```
 
 And in a second one, also opened with `docker/run.sh`, to drive the car:
@@ -53,7 +53,7 @@ ros2 launch doublure_bringup sim.launch.py
 
 | Argument | Chooses | Default |
 | --- | --- | --- |
-| `world:=` | the track: a file of [`tracks/`](src/doublure_worlds/tracks/), without `.yaml` | `stadium` |
+| `world:=` | the track: a file of [`tracks/`](src/doublure_worlds/tracks/), without `.yaml` | `covapsy_2026` |
 | `car:=` | the car: a file of [`config/`](src/doublure_description/config/), without `.yaml` | `ensta_yellow_covapsy2627` |
 | `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
 | `referee:=` | `true`: times the laps, in the terminal and on `/sim/lap_time` | `false` |
@@ -111,7 +111,7 @@ with the container.
 
 ```bash
 cd /ws
-ros2 launch doublure_bringup sim.launch.py world:=covapsy_2026 referee:=true record:=true
+ros2 launch doublure_bringup sim.launch.py referee:=true record:=true
 ```
 
 To replay it, close the simulation first: both use the same topics.

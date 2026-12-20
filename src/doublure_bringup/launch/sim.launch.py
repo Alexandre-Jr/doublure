@@ -82,7 +82,7 @@ def generate_launch_description():
             'car', default_value='ensta_yellow_covapsy2627',
             description='Car to simulate: name of a file in config/, without .yaml'),
         DeclareLaunchArgument(
-            'world', default_value='stadium',
+            'world', default_value='covapsy_2026',
             description='Track to load: name of a file in doublure_worlds/tracks/, without .yaml'),
         DeclareLaunchArgument(
             'gui', default_value='true', choices=['true', 'false'],
