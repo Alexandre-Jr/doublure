@@ -132,9 +132,10 @@ def generate_launch_description():
              parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal'),
                           'battery': ParameterValue(LaunchConfiguration('battery'),
                                                     value_type=float)}]),
-        # Publishes /encoder/angular_speed from the wheel speeds.
-        Node(package='doublure_sensors', executable='encoder',
-             parameters=[{'car_file': car_file}]),
+        # Publishes /encoder/angular_speed from the wheel speeds, as the firmware reads it.
+        Node(package='doublure_sensors', executable='encoder', output='screen',
+             parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal'),
+                          'seed': LaunchConfiguration('seed')}]),
         # Publishes /scan: the simulated scan, with the errors of the real sensor.
         Node(package='doublure_sensors', executable='lidar', output='screen',
              parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal'),

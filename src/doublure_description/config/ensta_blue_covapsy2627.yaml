@@ -83,6 +83,8 @@ encoder:
   slots: 20                # [guess] holes in the drilled gear: count them
   timeout: 0.25            # s, no pulse for this long reads 0 (Arduino firmware)
   rate: 14.0               # Hz, publishing rate (Arduino firmware)
+  # Error of the real one, with ideal:=false; see doublure_sensors/encoder.py.
+  noise: 0.02              # [guess] share of the speed: car on a stand, fixed throttle, log it: deviation / mean
 
 lidar:
   model: rplidar_a2m8      # [apex] and inventory; a file in components/lidar/
