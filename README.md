@@ -103,6 +103,7 @@ ros2 launch doublure_bringup sim.launch.py
 | `world:=` | a track of [`doublure_worlds/tracks/`](src/doublure_worlds/tracks/), without `.yaml`: `stadium`, `stadium_obstacles`, `covapsy_2023`, `covapsy_2024`, `covapsy_2025`, `covapsy_2025_obstacles`, `covapsy_2026` | `stadium` |
 | `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
 | `referee:=` | `true`: times the laps, shows them in the terminal and publishes `/sim/lap_time` | `false` |
+| `record:=` | `true`: records the commands, the sensors and the events in `rosbag2_<date>/`, in the current folder | `false` |
 
 To add a car or a track, add its file and build once. After editing a car,
 launch again: no rebuild is needed, except to redraw its body after a change of
@@ -150,6 +151,22 @@ RViz shows the car with its LiDAR (red points), its rear ultrasonic sensor
 
 ```bash
 ros2 run rqt_image_view rqt_image_view /camera/image_raw
+```
+
+### Record a run
+
+Add `record:=true` to record a run:
+
+```bash
+cd /ws      # with Docker: a folder created elsewhere is lost with the container
+ros2 launch doublure_bringup sim.launch.py world:=covapsy_2026 referee:=true record:=true
+```
+
+Ctrl+C ends the recording, in `rosbag2_<date>/`: the commands, the sensors, the
+true state of the car, the laps and the resets. To see what it contains:
+
+```bash
+ros2 bag info rosbag2_<date>
 ```
 
 ### Add a race track

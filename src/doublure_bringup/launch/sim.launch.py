@@ -5,7 +5,8 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription,
+                            OpaqueFunction)
 from launch.conditions import IfCondition
 from launch.substitutions import (Command, IfElseSubstitution, LaunchConfiguration,
                                   PathJoinSubstitution)
@@ -13,6 +14,17 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 import yaml
+
+# What record:=true keeps: the commands, the sensors, what really happened, what
+# RViz needs to draw the car, and the texts of the nodes. Not /clock nor
+# /sim/joint_states: about 1000 messages per second each.
+RECORDED = [
+    '/cmd/throttle', '/cmd/steering_angle',
+    '/scan', '/camera/image_raw', '/encoder/angular_speed', '/ultrasonic/rear', '/battery',
+    '/sim/car_state', '/sim/car_reset', '/sim/lap_time',
+    '/tf', '/tf_static', '/robot_description',
+    '/rosout',
+]
 
 
 def create_car(context):
@@ -78,6 +90,9 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'referee', default_value='false', choices=['true', 'false'],
             description='true: time the laps'),
+        DeclareLaunchArgument(
+            'record', default_value='false', choices=['true', 'false'],
+            description='true: record the topics in rosbag2_<date>/, in the current folder'),
         # Gazebo with the world; -r starts the physics at once, -s only the server.
         IncludeLaunchDescription(gz_launch, launch_arguments={
             'gz_args': [IfElseSubstitution(LaunchConfiguration('gui'), '-r ', '-s -r '), world],
@@ -109,4 +124,10 @@ def generate_launch_description():
         Node(package='doublure_referee', executable='lap_timer', output='screen',
              parameters=[{'car_file': car_file, 'track_file': track_file}],
              condition=IfCondition(LaunchConfiguration('referee'))),
+        # Optional: records the topics above, stamped with the simulation time.
+        ExecuteProcess(
+            cmd=['ros2', 'bag', 'record', '--use-sim-time', '--disable-keyboard-controls',
+                 '--storage-preset-profile', 'zstd_fast', '--topics', *RECORDED],
+            output='screen',
+            condition=IfCondition(LaunchConfiguration('record'))),
     ])
