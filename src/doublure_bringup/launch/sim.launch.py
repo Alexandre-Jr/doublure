@@ -114,6 +114,9 @@ def generate_launch_description():
         # Publishes /encoder/angular_speed from the wheel speeds.
         Node(package='doublure_sensors', executable='encoder',
              parameters=[{'car_file': car_file}]),
+        # Publishes /scan: the simulated scan, without what is too near.
+        Node(package='doublure_sensors', executable='lidar',
+             parameters=[{'car_file': car_file}]),
         # Publishes /ultrasonic/rear: the nearest echo of the simulated cone.
         Node(package='doublure_sensors', executable='ultrasonic',
              parameters=[{'car_file': car_file}]),

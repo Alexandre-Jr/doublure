@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'encoder = doublure_sensors.encoder:main',
+            'lidar = doublure_sensors.lidar:main',
             'ultrasonic = doublure_sensors.ultrasonic:main',
             'battery = doublure_sensors.battery:main',
         ],

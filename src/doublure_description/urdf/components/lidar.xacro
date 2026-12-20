@@ -35,7 +35,7 @@
          angle 0 = forward, positive = left (CONTRACT.md). -->
     <gazebo reference="laser">
       <sensor name="lidar" type="gpu_lidar">
-        <topic>scan</topic>
+        <topic>sim/scan</topic>
         <gz_frame_id>laser</gz_frame_id>
         <update_rate>${spec['rate']}</update_rate>
         <lidar>
@@ -46,8 +46,10 @@
               <max_angle>${view/2}</max_angle>
             </horizontal>
           </scan>
+          <!-- From the housing on, not from range_min: the rays go through what is
+               nearer. The node lidar of doublure_sensors applies range_min. -->
           <range>
-            <min>${spec['range_min']}</min>
+            <min>${size['radius']}</min>
             <max>${spec['range_max']}</max>
           </range>
           <!-- Everything but the body of the car (label 2): what the body hides is
