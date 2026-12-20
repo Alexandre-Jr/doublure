@@ -7,15 +7,19 @@
 # The walls moved between the two photos (the island by up to 0.3 m): this is the
 # track of the race, with eight cars on it. The other photo only helped where the
 # public hides the bottom wall, on the left.
+# Then straightened: on the photos the walls lean by a few degrees, here they all
+# follow the axes, with the sizes of the wall parts (turns of 0.5 m, most
+# shifts of 1 m).
+# The corners moved by up to 0.17 m.
 # [guess] scale: from the parts of the walls (turn radius 0.5 m, S bends of 1 m).
 # It gives cars of 0.45 m. To measure: any real length of the track.
 # Not here: the wooden arch over the track, at the finish line.
 # Raced counter-clockwise, as the cars on the photo: red island on the left.
 
-start: {x: 3.15, y: 8.05, yaw: 180}   # [guess] on the top straight, before the arch
+start: {x: 3.15, y: 8.10, yaw: 180}   # [guess] on the top straight, before the arch
 
 markings:
-  - line: {from: [2.48, 7.41], to: [2.48, 8.70], width: 0.02}   # [guess] finish line, under the arch
+  - line: {from: [2.50, 7.45], to: [2.50, 8.75], width: 0.02}   # [guess] finish line, under the arch
 
 wall: {height: 0.2, thickness: 0.1}   # height: CoVAPSy rules; thickness: from the photos
 
@@ -23,30 +27,30 @@ walls:                          # each: a closed polygon, [x, y, turn radius] at
   - colour: green              # the outer wall, painted on the inside
     paint: inside
     corners:
-      - [ 0.22,  8.68, 0.50]   # top left
-      - [ 5.05,  8.84, 0.50]   # S bend of the top
-      - [ 5.17,  7.87, 0.50]   # S bend of the top
-      - [ 7.57,  7.96, 0.50]   # top right
-      - [ 7.50,  0.00, 0.50]   # bottom right
-      - [ 2.48,  0.04, 0.50]   # S bend of the bottom, hidden: [guess]
-      - [ 2.51,  1.06, 0.50]   # S bend of the bottom
-      - [ 0.00,  1.21, 0.50]   # bottom left, mostly hidden
-      - [ 0.05,  4.75, 0.47]   # the bump
-      - [ 1.00,  4.69, 0.47]   # the bump
-      - [ 1.11,  5.67, 0.50]   # the bump
-      - [ 0.10,  5.76, 0.50]   # the bump
+      - [ 0.10,  8.80, 0.50]   # top left
+      - [ 5.10,  8.80, 0.50]   # S bend of the top
+      - [ 5.10,  7.80, 0.50]   # S bend of the top
+      - [ 7.55,  7.80, 0.50]   # top right
+      - [ 7.55,  0.00, 0.50]   # bottom right
+      - [ 2.50,  0.00, 0.50]   # S bend of the bottom, hidden: [guess]
+      - [ 2.50,  1.10, 0.50]   # S bend of the bottom
+      - [ 0.10,  1.10, 0.50]   # bottom left, mostly hidden
+      - [ 0.10,  4.70, 0.50]   # the bump
+      - [ 1.10,  4.70, 0.50]   # the bump
+      - [ 1.10,  5.70, 0.50]   # the bump
+      - [ 0.10,  5.70, 0.50]   # the bump
   - colour: red                # the island, painted on the outside
     paint: outside
     corners:
-      - [ 1.46,  7.33, 0.50]   # top left
-      - [ 3.90,  7.39, 0.50]   # S bend of the top
-      - [ 3.99,  6.40, 0.50]   # S bend of the top
-      - [ 5.93,  6.48, 0.50]   # top right
-      - [ 6.13,  1.49, 0.50]   # bottom right
-      - [ 4.13,  1.42, 0.50]   # S bend of the bottom
-      - [ 4.09,  2.96, 0.50]   # S bend of the bottom
-      - [ 1.55,  2.86, 0.50]   # bottom left
-      - [ 1.63,  3.89, 0.48]   # the recess
-      - [ 2.59,  3.88, 0.49]   # the recess
-      - [ 2.55,  6.29, 0.50]   # the recess
-      - [ 1.56,  6.39, 0.49]   # the recess
+      - [ 1.55,  7.40, 0.50]   # top left
+      - [ 3.95,  7.40, 0.50]   # S bend of the top
+      - [ 3.95,  6.40, 0.50]   # S bend of the top
+      - [ 6.05,  6.40, 0.50]   # top right
+      - [ 6.05,  1.45, 0.50]   # bottom right
+      - [ 4.10,  1.45, 0.50]   # S bend of the bottom
+      - [ 4.10,  2.90, 0.50]   # S bend of the bottom
+      - [ 1.55,  2.90, 0.50]   # bottom left
+      - [ 1.55,  3.90, 0.50]   # the recess
+      - [ 2.55,  3.90, 0.50]   # the recess
+      - [ 2.55,  6.40, 0.50]   # the recess
+      - [ 1.55,  6.40, 0.50]   # the recess
