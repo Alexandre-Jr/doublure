@@ -1,6 +1,8 @@
 <?xml version="1.0"?>
 <robot name="tt02" xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:arg name="car" default="ensta_yellow_covapsy2627"/>
+  <!-- false: sensors with the errors of the real ones (doublure_sensors) -->
+  <xacro:arg name="ideal" default="true"/>
   <xacro:property name="config_file" value="$(find doublure_description)/config/$(arg car).yaml"/>
   <xacro:property name="cfg" value="${xacro.load_yaml(config_file)}"/>
   <xacro:property name="body" value="${cfg['body']}"/>
@@ -97,7 +99,8 @@
 
   <xacro:lidar parent="base_link" model="${lidar_cfg['model']}"
                x="${lidar_cfg['x']}" y="${lidar_cfg['y']}" z="${lidar_cfg['z']}"
-               blind_sector="${lidar_cfg['blind_sector']}"/>
+               blind_sector="${lidar_cfg['blind_sector']}"
+               parts="${1 if '$(arg ideal)' == 'true' else lidar_spec['parts']}"/>
   <xacro:camera parent="base_link" model="${camera_cfg['model']}"
                 x="${camera_cfg['x']}" y="${camera_cfg['y']}" z="${camera_cfg['z']}"
                 pitch="${camera_cfg['pitch']}" width="${camera_cfg['width']}"

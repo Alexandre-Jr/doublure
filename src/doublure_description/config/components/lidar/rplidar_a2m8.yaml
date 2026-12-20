@@ -14,3 +14,7 @@ noise_base: 0.001          # [guess] m, as measured on the A2M12
 noise_per_metre: 0.002     # [guess] same
 scale_error: 0.01          # [guess] as the A2M12 (0.01 = reads 1 % too far): measure it
 lost_rays: 0.17            # [measured] share of the rays that come back empty: blue car, standing still for 60 s
+clockwise: true            # datasheet: the way it turns, seen from above, mounted the right way up
+# The turn takes 1 / rate: the car moves meanwhile. With ideal:=false, Gazebo takes
+# this many pictures per turn; each one gives the rays measured at its moment.
+parts: 10                  # not a sensor value: 10 costs about 6 % of the speed of the simulation

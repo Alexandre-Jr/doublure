@@ -29,6 +29,16 @@ Visualization Manager:
       Topic:
         Depth: 1
         Value: /scan
+    - Class: rviz_default_plugins/LaserScan
+      Name: LiDAR, perfect (simulator only)
+      Enabled: true
+      Style: Flat Squares
+      Size (m): 0.02
+      Color Transformer: FlatColor
+      Color: 91; 192; 235
+      Topic:
+        Depth: 1
+        Value: /sim/scan_perfect
     - Class: rviz_default_plugins/Range
       Name: Rear ultrasonic
       Enabled: true

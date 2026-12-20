@@ -11,7 +11,7 @@ RESET, LAP, TEXTS = '/sim/car_reset', '/sim/lap_time', '/rosout'
 EVENT = '/sim/event'  # of the referee, such as 'collision: wall, front, at 1.2 m/s'
 SPEED = '/encoder/angular_speed'
 # What RViz draws and changes with time.
-SENSORS = ('/scan', '/camera/image_raw', '/ultrasonic/rear', '/tf')
+SENSORS = ('/scan', '/sim/scan_perfect', '/camera/image_raw', '/ultrasonic/rear', '/tf')
 # Nodes whose texts say nothing about the car: the recorder and the bridges.
 SILENT = ('rosbag2', 'ros_gz_bridge', 'reset_bridge')
 

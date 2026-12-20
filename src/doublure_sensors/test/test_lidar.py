@@ -1,6 +1,7 @@
 """The errors of the LiDAR, without ROS."""
 
-from doublure_sensors.lidar import hide_too_near, lose_rays, measure, noise, scale_error
+from doublure_sensors.lidar import (hide_too_near, lose_rays, measure, noise, part_of_ray,
+                                    scale_error)
 import numpy
 import pytest
 
@@ -42,3 +43,16 @@ def test_the_same_seed_gives_the_same_errors():
     ranges = numpy.linspace(0.1, 12, RAYS)
     assert (measure(ranges, SPEC, random()) == measure(ranges, SPEC, random())).all()
     assert ranges[0] == 0.1  # the perfect distances are not changed
+
+
+def test_part_of_ray():
+    # Turn from -90 deg, clockwise, in 10 parts of 36 deg
+    angles = numpy.radians([-90, -100, -150, 0, 90, 180, -91 + 360])
+    assert list(part_of_ray(angles, numpy.radians(-90), 10)) == [0, 0, 1, 7, 5, 2, 0]
+    parts = part_of_ray(numpy.linspace(-numpy.pi, numpy.pi, 3600, endpoint=False), 0.3, 10)
+    assert list(numpy.bincount(parts)) == [360] * 10  # all the same size
+
+
+def test_part_of_ray_counter_clockwise():
+    angles = numpy.radians([-90, -80, -100, 0])
+    assert list(part_of_ray(angles, numpy.radians(-90), 10, clockwise=False)) == [0, 0, 9, 2]

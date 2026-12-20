@@ -2,8 +2,9 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <!-- A 2D LiDAR. model: name of a file in config/components/lidar/, without .yaml.
        Origin of the link "laser": centre of the laser plane, x forward (CONTRACT.md).
-       blind_sector: angle hidden by the car itself, centred on the back. -->
-  <xacro:macro name="lidar" params="parent model x y z blind_sector">
+       blind_sector: angle hidden by the car itself, centred on the back.
+       parts: pictures per turn, for the node lidar of doublure_sensors: 1 = a perfect scan. -->
+  <xacro:macro name="lidar" params="parent model x y z blind_sector parts">
     <xacro:property name="spec" value="${xacro.load_yaml('$(find doublure_description)/config/components/lidar/' + model + '.yaml')}"/>
     <xacro:property name="size" value="${spec['size']}"/>
     <!-- what is left to see, centred on the front -->
@@ -37,7 +38,7 @@
       <sensor name="lidar" type="gpu_lidar">
         <topic>sim/scan</topic>
         <gz_frame_id>laser</gz_frame_id>
-        <update_rate>${spec['rate']}</update_rate>
+        <update_rate>${spec['rate'] * parts}</update_rate>
         <lidar>
           <scan>
             <horizontal>

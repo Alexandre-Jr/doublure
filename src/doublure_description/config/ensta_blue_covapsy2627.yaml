@@ -79,6 +79,7 @@ lidar:
   y: 0.0                   # [apex]
   z: 0.119                 # [guess] height of the laser plane, as the yellow car
   blind_sector: 1.047      # [apex] rad, hidden by the car, at the back: 60 deg, from 145 to -155 deg
+  start_angle: -1.571       # [guess] rad, where each turn starts: heading_offset_deg of the 2025-26 code is -90; its sign is not checked
 
 camera:
   # a file in components/camera/: rpi_module3 or rpi_module3_wide

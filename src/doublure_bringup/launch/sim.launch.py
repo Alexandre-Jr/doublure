@@ -20,7 +20,8 @@ import yaml
 # /sim/joint_states: about 1000 messages per second each.
 RECORDED = [
     '/cmd/throttle', '/cmd/steering_angle',
-    '/scan', '/camera/image_raw', '/encoder/angular_speed', '/ultrasonic/rear', '/battery',
+    '/scan', '/sim/scan_perfect', '/camera/image_raw', '/encoder/angular_speed',
+    '/ultrasonic/rear', '/battery',
     '/sim/car_state', '/sim/car_reset', '/sim/lap_time', '/sim/event',
     '/tf', '/tf_static', '/robot_description',
     '/rosout',
@@ -79,7 +80,8 @@ def generate_launch_description():
          [LaunchConfiguration('world'), '_walls.json']])
 
     robot_description = ParameterValue(
-        Command(['xacro ', xacro_file, ' car:=', LaunchConfiguration('car')]),
+        Command(['xacro ', xacro_file, ' car:=', LaunchConfiguration('car'),
+                 ' ideal:=', LaunchConfiguration('ideal')]),
         value_type=str)
 
     return LaunchDescription([
