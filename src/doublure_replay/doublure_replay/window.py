@@ -93,17 +93,23 @@ class Window(Panel):
         self.head = self.rectangle(0, 0, 0, 0, TEXT, 'wave')
 
     def draw_marks(self):
-        """Mark the resets and the end of each lap above the wave."""
+        """Mark the resets and the end of each lap above the wave, named if there is room."""
         marks = [(time, 'reset', RED) for time, _ in self.recording.messages[RESET]]
         for number, (time, lap) in enumerate(self.recording.messages[LAP], 1):
             marks.append((time, f'lap {number}: {lap.data:.1f} s', GREEN))
-        for time, name, colour in marks:
+        end = 0  # of the last name, in pixels of the screen
+        for time, name, colour in sorted(marks):
             x, y = self.to_pixel(time), WAVE - 12
             self.image(x, y, self.picture(12, 8, (colour, polygon((1, 0), (11, 0), (6, 7)))))
             text = self.text(x, y - 12, name, colour, 12)
             left, _, right, _ = self.canvas.bbox(text)  # keep it inside the window
             self.canvas.move(text, max(0, MARGIN * self.scale - left)
                              + min(0, self.right * self.scale - right), 0)
+            left, _, right, _ = self.canvas.bbox(text)
+            if left < end:
+                self.canvas.delete(text)  # the colour of the mark still tells what it is
+            else:
+                end = right
 
     def draw_controls(self):
         """Draw the buttons: backward, play or pause, forward; and the speeds."""
