@@ -140,9 +140,10 @@ ros2 launch doublure_replay replay.launch.py bag:=rosbag2_<date>
 <img src="assets/replay.gif" alt="RViz with the sensors, above the replay window" width="720">
 
 RViz shows the sensors; the window, the commands the car received at that instant.
-The wave is the speed of the car, with a mark at each lap, each event of
-the referee and each reset: put the mouse on a mark to read it, click
-on it to go there, click or drag the wave to go anywhere. Space pauses, the left and right arrows jump 5 s.
+The wave is the speed of the car: click or drag it to go anywhere. The marks are the
+laps and the events of the referee: the mouse on one tells what it is, a click goes
+there. The button at the top right, or E, opens the list of them all. Space pauses,
+the left and right arrows jump 5 s.
 
 ## Tracks and cars
 

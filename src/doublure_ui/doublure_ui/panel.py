@@ -65,6 +65,16 @@ class Panel:
         self.images = []  # tkinter forgets an image that nobody keeps
         self.draw()
 
+    def widen(self, width):
+        """Make the normal size wider, narrower if negative; the window follows if it can."""
+        self.normal = self.normal[0] + width, self.normal[1]
+        self.window.minsize(*(round(side * SMALLEST) for side in self.normal))
+        self.size = None  # to draw again, even at the same size
+        if not self.window.attributes('-zoomed') and not self.window.attributes('-fullscreen'):
+            self.window.geometry(f'{self.window.winfo_width() + round(width * self.scale)}'
+                                 f'x{self.window.winfo_height()}')
+        self.window.after(2 * DELAY, self.follow_size)
+
     def place(self, item, *places):
         """Move something drawn before to other places."""
         self.canvas.coords(item, *(place * self.scale for place in places))
@@ -87,6 +97,12 @@ class Panel:
             *(place * self.scale for place in (left, top, right, bottom)),
             fill=colour, width=0, tags=tags)
 
+    def dotted_line(self, x, top, bottom, colour, tags=()):
+        """Draw a thin dotted line, from top to bottom; return its number."""
+        return self.canvas.create_line(
+            *(place * self.scale for place in (x, top, x, bottom)), fill=colour, dash=(2, 4),
+            tags=tags)
+
     def picture(self, width, height, *layers):
         """Return an image of these layers (see drawing.py), for the size of now."""
         self.images.append(picture(width, height, self.scale, *layers))
@@ -97,14 +113,14 @@ class Panel:
         return self.canvas.create_image(
             x * self.scale, y * self.scale, image=image, tags=tags, anchor=anchor)
 
-    def header(self, title, top=0):
-        """Draw the icon, a title and a line of text; return the number of that line."""
+    def header(self, title, right, top=0):
+        """Draw the icon, a title and a line of text up to right; return the number of the line."""
         zoom = max(1, round(64 * self.scale / SQUARES))  # whole: all the squares alike
         self.images.append(self.icon.subsample(ICON // SQUARES).zoom(zoom))
         self.image(MARGIN, top + 20, self.images[-1], anchor='nw')
         self.text(MARGIN + 80, top + 22, title, TEXT, 17, 'bold', anchor='nw')
         return self.text(MARGIN + 80, top + 50, '', FAINT, anchor='nw',
-                         width=self.width - 2 * MARGIN - 80)
+                         width=right - MARGIN - 80)
 
     def on_click(self, tag, command):
         """Call a function when something is clicked; the mouse shows a hand over it."""

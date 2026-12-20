@@ -76,7 +76,7 @@ class Keyboard(Panel):
         """Draw everything, for the size of now."""
         right = self.width - MARGIN
         extra = self.height - HEIGHT  # room of a taller window: around the keys
-        self.message = self.header('Doublure Teleop')
+        self.message = self.header('Doublure Teleop', right)
         top = 104 + extra / 2
         self.keypad.draw(MARGIN, right, top)
         self.text(MARGIN + 3 * 58 + 25, top + 68, 'reset', FAINT, 12)
