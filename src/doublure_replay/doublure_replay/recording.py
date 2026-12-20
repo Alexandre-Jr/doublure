@@ -8,6 +8,7 @@ from rosidl_runtime_py.utilities import get_message
 
 THROTTLE, STEERING = '/cmd/throttle', '/cmd/steering_angle'
 RESET, LAP, TEXTS = '/sim/car_reset', '/sim/lap_time', '/rosout'
+EVENT = '/sim/event'  # of the referee, such as 'collision: wall, front, at 1.2 m/s'
 SPEED = '/encoder/angular_speed'
 # What RViz draws and changes with time.
 SENSORS = ('/scan', '/camera/image_raw', '/ultrasonic/rear', '/tf')
@@ -29,7 +30,8 @@ class Recording:
     """The commands, speed, events and texts of a recording, each with its time (s)."""
 
     def __init__(self, path):
-        self.messages = {topic: [] for topic in (THROTTLE, STEERING, RESET, LAP, SPEED, TEXTS)}
+        kept = THROTTLE, STEERING, RESET, LAP, EVENT, SPEED, TEXTS
+        self.messages = {topic: [] for topic in kept}
         # Of the sensors only where each message is: the images would fill the memory.
         self.places = {topic: [] for topic in SENSORS}  # (s, the same in ns)
         self.start = None

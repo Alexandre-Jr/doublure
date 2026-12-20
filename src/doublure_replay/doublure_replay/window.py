@@ -5,7 +5,8 @@ import signal
 
 from ament_index_python.packages import get_package_share_directory
 from doublure_replay.player import Player
-from doublure_replay.recording import LAP, Recording, RESET, SPEED, STEERING, TEXTS, THROTTLE
+from doublure_replay.recording import (EVENT, LAP, Recording, RESET, SPEED, STEERING, TEXTS,
+                                       THROTTLE)
 from doublure_ui.drawing import (BACKGROUND, box, circle, FAINT, GREEN, polygon, RED, SURFACE,
                                  TEXT, YELLOW)
 from doublure_ui.panel import MARGIN, Meter, Panel
@@ -14,9 +15,17 @@ from rclpy.signals import SignalHandlerOptions
 
 # Places in the window, in pixels at its normal size
 WIDTH, HEIGHT = 640, 352
-WAVE, WAVE_HEIGHT = 134, 60  # top of the wave, and its height: more in a taller window
+WAVE, WAVE_HEIGHT = 134, 60  # top of the wave, and its height
+# In a larger window, letters and buttons stop growing: the room goes to more rows
+# for the names of the marks, then to the wave, then around everything.
+LARGEST = 1.3  # times the normal size
+ROWS, ROW = 8, 16  # most rows of names, and the height of one
+TALLEST = 260  # height of the wave
+# Of the events of the referee, by their kind
+EVENT_COLOURS = {'collision': '#f08c2e', 'scrape': '#d9b48f', 'wrong way': '#c77dff',
+                 'stopped': '#5bc0eb', 'flipped': '#ff5fa2', 'off track': '#ff5fa2'}
 STEP, STROKE = 5, 3  # from one stroke of the wave to the next, and its width
-# Below the wave, from the bottom of the window
+# Below the wave, from the bottom of the content
 TIMES, CONTROLS, METERS = 144, 100, 28
 
 PERIOD = 50  # ms, between two updates
@@ -38,7 +47,8 @@ class Window(Panel):
     def __init__(self, node, recording, title):
         share = get_package_share_directory('doublure_replay')
         super().__init__(
-            'Doublure Replay', os.path.join(share, 'icons', 'replay.png'), WIDTH, HEIGHT)
+            'Doublure Replay', os.path.join(share, 'icons', 'replay.png'), WIDTH, HEIGHT,
+            LARGEST)
         self.node = node
         self.recording = recording
         self.title = title
@@ -49,6 +59,10 @@ class Window(Panel):
         self.on_click('wave', self.on_drag)
         self.canvas.tag_bind('wave', '<B1-Motion>', self.on_drag)
         self.canvas.tag_bind('wave', '<ButtonRelease-1>', self.on_drop)
+        for tag in ('mark', 'name'):
+            self.on_click(tag, lambda event: self.go_to(self.under_mouse()[0]))
+        self.canvas.tag_bind('mark', '<Enter>', self.show_detail)
+        self.canvas.tag_bind('mark', '<Leave>', self.hide_detail)
         self.on_click('toggle', lambda event: self.toggle())
         self.on_click('backward', lambda event: self.jump(-JUMP))
         self.on_click('forward', lambda event: self.jump(JUMP))
@@ -62,54 +76,135 @@ class Window(Panel):
     def draw(self):
         """Draw everything, for the size of now."""
         self.right = self.width - MARGIN
-        self.bottom = self.height - HEIGHT + WAVE + WAVE_HEIGHT  # of the wave
-        self.message = self.header(self.title)
+        extra = self.height - HEIGHT
+        self.rows = 1 + min(int(extra / (2 * ROW)), ROWS - 1)
+        extra -= (self.rows - 1) * ROW
+        height = min(WAVE_HEIGHT + extra, TALLEST)
+        top = (extra - (height - WAVE_HEIGHT)) / 2  # what is left: half above, half below
+        self.wave = top + WAVE + (self.rows - 1) * ROW  # its top
+        self.bottom = self.wave + height
+        self.end = self.bottom + HEIGHT - WAVE - WAVE_HEIGHT  # of the content
+        self.message = self.header(self.title, top)
         self.draw_wave()
         self.draw_marks()
-        y = self.height - TIMES
+        y = self.end - TIMES
         self.elapsed = self.number(MARGIN, y, '', TEXT, 'w')
         self.number(self.right, y, clock(self.recording.end - self.recording.start), FAINT, 'e')
         self.draw_controls()
-        y, width = self.height - METERS, (self.width - 2 * MARGIN - 32) / 2
+        y, width = self.end - METERS, (self.width - 2 * MARGIN - 32) / 2
         self.throttle = Meter(self, MARGIN, y, width, 'Throttle')
         self.steering = Meter(self, self.right - width, y, width, 'Steering')
 
     def draw_wave(self):
         """Draw the speed of the car along the recording, like the wave of a sound."""
         # Under the strokes: a click between two of them counts too.
-        self.rectangle(MARGIN, WAVE, self.right, self.bottom, BACKGROUND, 'wave')
+        self.rectangle(MARGIN, self.wave, self.right, self.bottom, BACKGROUND, 'wave')
         speeds = [0.0] * (int((self.right - MARGIN) / STEP) + 1)  # the highest in each stroke
         for time, message in self.recording.messages[SPEED]:
             index = int((self.to_pixel(time) - MARGIN) / STEP)
             speeds[index] = max(speeds[index], abs(message.data))
         highest = max(speeds) or 1.0
-        middle = (WAVE + self.bottom) / 2
+        middle = (self.wave + self.bottom) / 2
         self.strokes = []
         for index, speed in enumerate(speeds[:-1]):
-            x, half = MARGIN + index * STEP, max(1.5, speed / highest * (self.bottom - WAVE) / 2)
+            x = MARGIN + index * STEP
+            half = max(1.5, speed / highest * (self.bottom - self.wave) / 2)
             self.strokes.append(
                 self.rectangle(x, middle - half, x + STROKE, middle + half, SURFACE, 'wave'))
         self.played = 0  # strokes in yellow
         self.head = self.rectangle(0, 0, 0, 0, TEXT, 'wave')
 
     def draw_marks(self):
-        """Mark the resets and the end of each lap above the wave, named if there is room."""
-        marks = [(time, 'reset', RED) for time, _ in self.recording.messages[RESET]]
+        """
+        Mark the laps, the events of the referee and the resets above the wave.
+
+        Each one has a name if there is room, a short one if not. Under the
+        mouse, a mark tells all it knows.
+        """
+        # Each mark: its time, its names from the best to the shortest, its colour
+        marks = []
         for number, (time, lap) in enumerate(self.recording.messages[LAP], 1):
-            marks.append((time, f'lap {number}: {lap.data:.1f} s', GREEN))
-        end = 0  # of the last name, in pixels of the screen
-        for time, name, colour in sorted(marks):
-            x, y = self.to_pixel(time), WAVE - 12
-            self.image(x, y, self.picture(12, 8, (colour, polygon((1, 0), (11, 0), (6, 7)))))
-            text = self.text(x, y - 12, name, colour, 12)
-            left, _, right, _ = self.canvas.bbox(text)  # keep it inside the window
-            self.canvas.move(text, max(0, MARGIN * self.scale - left)
-                             + min(0, self.right * self.scale - right), 0)
-            left, _, right, _ = self.canvas.bbox(text)
-            if left < end:
-                self.canvas.delete(text)  # the colour of the mark still tells what it is
-            else:
-                end = right
+            marks.append((time, (f'lap {number}: {lap.data:.1f} s', f'lap {number}'), GREEN))
+        for time, event in self.recording.messages[EVENT]:
+            kind = event.data.partition(':')[0]
+            # The other kinds say enough by themselves.
+            full = self.rows > 1 and kind in ('collision', 'scrape')
+            marks.append((time, (event.data, kind) if full else (kind,),
+                          EVENT_COLOURS.get(kind, TEXT)))
+        resets = [(time, ('reset',), RED) for time, _ in self.recording.messages[RESET]]
+        if self.rows > 1:  # each name goes to the right of its mark: the last ones first
+            marks.sort(reverse=True)
+        details = {time: event.data for time, event in self.recording.messages[EVENT]}
+        self.marks = {}  # number of a mark, or of its name: its time, and all about it
+        taken = []  # the place of each name: see find_room
+        for time, names, colour in marks + resets:
+            x = self.to_pixel(time)
+            mark = self.image(x, self.wave - 12, self.picture(
+                12, 8, (colour, polygon((1, 0), (11, 0), (6, 7)))), 'mark')
+            if names == ('reset',):
+                self.canvas.tag_lower(mark)  # under its neighbours: they matter more
+            detail = details.get(time, names[0])
+            self.marks[mark] = time, (x, detail, colour)
+            for name in names:
+                number = self.find_room(x, name, colour, taken)
+                if number is not None:
+                    self.marks[number] = self.marks[mark]
+                    break
+
+    def find_room(self, x, name, colour, taken):
+        """
+        Write the name of a mark in the lowest row with room; return its number, or None.
+
+        taken: the places of the other names, as row, stem, left, right, in pixels of the screen.
+        The stem is the line from a name down to its mark: no name may cross it.
+        """
+        text = self.draw_name(x, name, colour, 'name', 'center' if self.rows == 1 else 'w')
+        left, _, right, _ = self.canvas.bbox(text)
+        stem = x * self.scale
+        for row in range(self.rows):
+            if any((row == other and left <= end and right >= start)
+                   or (other < row and start <= stem <= end)
+                   or (row < other and left <= line <= right)
+                   for other, line, start, end in taken):
+                continue
+            taken.append((row, stem, left, right))
+            self.canvas.move(text, 0, -row * ROW * self.scale)
+            if row > 0:
+                self.rectangle(x - 0.5, self.wave - 17 - row * ROW, x + 0.5, self.wave - 16,
+                               colour, 'name-line')
+            return text
+        self.canvas.delete(text)
+        return None
+
+    def draw_name(self, x, name, colour, tag, anchor='center'):
+        """Write the name of a mark above it, inside the window; return its number."""
+        place = x if anchor == 'center' else x - 5  # from the left side of its mark
+        text = self.text(place, self.wave - 24, name, colour, 12, anchor=anchor, tags=tag)
+        left, _, right, _ = self.canvas.bbox(text)
+        self.canvas.move(text, max(0, MARGIN * self.scale - left)
+                         + min(0, self.right * self.scale - right), 0)
+        return text
+
+    def under_mouse(self):
+        """Return the time of the mark, or of the name, under the mouse, and all about it."""
+        return self.marks[self.canvas.find_withtag('current')[0]]
+
+    def show_detail(self, event):
+        """Show all about the mark under the mouse, instead of the names."""
+        _, detail = self.under_mouse()
+        for tag in ('name', 'name-line'):
+            self.canvas.itemconfig(tag, state='hidden')
+        text = self.draw_name(*detail, 'detail')
+        # Not seen by the mouse: over the mark, it would hide it, and so on without end.
+        self.canvas.itemconfig(text, state='disabled')
+        self.canvas.config(cursor='hand2')
+
+    def hide_detail(self, event):
+        """Show the names again."""
+        self.canvas.delete('detail')
+        for tag in ('name', 'name-line'):
+            self.canvas.itemconfig(tag, state='normal')
+        self.canvas.config(cursor='')
 
     def draw_controls(self):
         """Draw the buttons: backward, play or pause, forward; and the speeds."""
@@ -121,7 +216,7 @@ class Window(Panel):
                                 (TEXT, polygon((20, 31), (5, 20), (20, 9))))
         forward = self.picture(40, 40, (TEXT, polygon((5, 9), (20, 20), (5, 31))),
                                (TEXT, polygon((20, 9), (35, 20), (20, 31))))
-        x, y = self.width / 2, self.height - CONTROLS
+        x, y = self.width / 2, self.end - CONTROLS
         self.image(x, y, self.pause, 'toggle')
         self.image(x - 76, y, backward, 'backward')
         self.image(x + 76, y, forward, 'forward')
@@ -193,7 +288,7 @@ class Window(Panel):
     def show(self, now):
         """Show an instant of the recording: read from the file, so right in pause too."""
         x = self.to_pixel(now)
-        self.place(self.head, x - 1, WAVE - 4, x + 1, self.bottom + 4)
+        self.place(self.head, x - 1, self.wave - 4, x + 1, self.bottom + 4)
         played = max(0, min(round((x - MARGIN) / STEP), len(self.strokes)))
         for stroke in self.strokes[self.played:played]:
             self.canvas.itemconfig(stroke, fill=YELLOW)

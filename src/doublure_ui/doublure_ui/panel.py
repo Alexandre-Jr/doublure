@@ -1,5 +1,6 @@
 """A window that can change size: everything in it is drawn again, larger or smaller."""
 
+from math import inf
 import tkinter
 
 from doublure_ui.drawing import BACKGROUND, FAINT, picture, SURFACE, TEXT
@@ -17,13 +18,15 @@ class Panel:
     All the places and sizes given to a panel are those of the normal size: it
     multiplies them by self.scale. self.width and self.height, in the same unit,
     are never below the normal size: one of them is larger if the window has
-    another shape, and draw() can use that room.
+    another shape, and draw() can use that room. largest: limit of self.scale;
+    in a large window, there is then more room instead of larger things.
 
     A tag names what is drawn, to click on it: one word, tkinter splits it at spaces.
     """
 
-    def __init__(self, title, icon, width, height):
+    def __init__(self, title, icon, width, height, largest=inf):
         self.normal = width, height
+        self.largest = largest
         self.size = None  # pixels
         self.drawing = False  # whether a redraw waits for DELAY
         self.window = tkinter.Tk(className=title)  # name in the task bar
@@ -56,7 +59,7 @@ class Panel:
         if self.size == (width, height):
             return
         self.size = width, height
-        self.scale = min(width / self.normal[0], height / self.normal[1])
+        self.scale = min(width / self.normal[0], height / self.normal[1], self.largest)
         self.width, self.height = width / self.scale, height / self.scale
         self.canvas.delete('all')
         self.images = []  # tkinter forgets an image that nobody keeps
@@ -94,13 +97,13 @@ class Panel:
         return self.canvas.create_image(
             x * self.scale, y * self.scale, image=image, tags=tags, anchor=anchor)
 
-    def header(self, title):
+    def header(self, title, top=0):
         """Draw the icon, a title and a line of text; return the number of that line."""
         zoom = max(1, round(64 * self.scale / SQUARES))  # whole: all the squares alike
         self.images.append(self.icon.subsample(ICON // SQUARES).zoom(zoom))
-        self.image(MARGIN, 20, self.images[-1], anchor='nw')
-        self.text(MARGIN + 80, 22, title, TEXT, 17, 'bold', anchor='nw')
-        return self.text(MARGIN + 80, 50, '', FAINT, anchor='nw',
+        self.image(MARGIN, top + 20, self.images[-1], anchor='nw')
+        self.text(MARGIN + 80, top + 22, title, TEXT, 17, 'bold', anchor='nw')
+        return self.text(MARGIN + 80, top + 50, '', FAINT, anchor='nw',
                          width=self.width - 2 * MARGIN - 80)
 
     def on_click(self, tag, command):
