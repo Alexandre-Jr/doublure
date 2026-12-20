@@ -23,21 +23,29 @@ class Encoder(Node):
         self.gear_ratio = encoder['gear_ratio']
         # Slowest speed with at least one pulse per timeout; below it, the firmware reads 0.
         self.min_speed = 2 * pi / (encoder['slots'] * encoder['timeout'])
-        self.speed = 0.0
+        self.period = 1 / encoder['rate']
+        self.next_time = 0.0  # s, simulation time of the next message
 
         self.publisher = self.create_publisher(Float32, 'encoder/angular_speed', 1)
         self.create_subscription(JointState, 'sim/joint_states', self.on_joint_states, 1)
-        self.create_timer(1 / encoder['rate'], self.publish)
 
     def on_joint_states(self, message):
-        """Keep the shaft speed: no direction, like the real encoder."""
+        """
+        Publish the shaft speed, at the encoder rate in simulation time.
+
+        No direction, like the real encoder; 0 below the slowest measurable speed.
+        """
+        now = message.header.stamp.sec + message.header.stamp.nanosec * 1e-9
+        if abs(now - self.next_time) > self.period:
+            self.next_time = now  # first message, or the simulation time jumped
+        if now < self.next_time:
+            return
+        self.next_time += self.period
         spins = [message.velocity[message.name.index(f'{wheel}_wheel_joint')]
                  for wheel in WHEELS]
-        self.speed = abs(sum(spins)) / len(spins) * self.gear_ratio
-
-    def publish(self):
-        """Publish the last speed, or 0 below the slowest measurable one."""
-        speed = 0.0 if self.speed < self.min_speed else self.speed
+        speed = abs(sum(spins)) / len(spins) * self.gear_ratio
+        if speed < self.min_speed:
+            speed = 0.0
         self.publisher.publish(Float32(data=speed))
 
 
