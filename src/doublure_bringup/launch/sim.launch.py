@@ -99,7 +99,7 @@ def generate_launch_description():
             description='true: time the laps, tell the collisions and the faults'),
         DeclareLaunchArgument(
             'ideal', default_value='true', choices=['true', 'false'],
-            description='false: sensors with the errors of the real ones'),
+            description='false: sensors and steering with the errors of the real ones'),
         DeclareLaunchArgument(
             'seed', default_value='-1',
             description='with ideal:=false, 0 or more: draws the same errors each time'),
@@ -120,7 +120,8 @@ def generate_launch_description():
              parameters=[{'config_file': bridge_file}]),
         # Splits /cmd/steering_angle between the two front wheels.
         Node(package='doublure_actuators', executable='steering',
-             parameters=[{'car_file': car_file, 'use_sim_time': True}]),
+             parameters=[{'car_file': car_file, 'use_sim_time': True,
+                          'ideal': LaunchConfiguration('ideal')}]),
         # Turns /cmd/throttle into a torque on each wheel (motor model).
         Node(package='doublure_actuators', executable='throttle',
              parameters=[{'car_file': car_file}]),

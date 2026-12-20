@@ -44,6 +44,11 @@ steering:
   max_speed: 5.0           # [guess] rad/s, fastest turn of the wheels (servo)
   max_torque: 0.5          # [guess] N m, strongest push of the servo on a wheel
   delay: 0.04              # [guess] s, from a command to the first move of the wheels: film it in slow motion
+  # Errors of the real steering, with ideal:=false; see doublure_actuators/steering.py.
+  # Origin of the commands: 2024-25 code: degrees to PWM with DC_STEER_MIN/MAX of config.json, never checked at the wheels.
+  gain: 0.9                # [guess] wheel angle / angle asked: put the car on a stand, ask 10 and 18 deg, measure
+  offset: 0.01             # [guess] rad, the wheels with 0 asked (positive = left): drive straight, it drifts
+  backlash: 0.01           # [guess] rad, play of the linkage: push a wheel by hand, the servo does not move
 
 # Motor, ESC and drivetrain: the TT02 drives all four wheels.
 drive:
