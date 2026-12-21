@@ -28,7 +28,8 @@ class Referee(Node):
     def __init__(self):
         super().__init__('referee')
         with open(self.declare_parameter('track_file', '').value) as file:
-            start = yaml.safe_load(file).get('start', {})
+            # The race way: that of the front of the grid.
+            start = (yaml.safe_load(file).get('start_positions') or [{}])[0]
         with open(self.declare_parameter('walls_file', '').value) as file:
             walls = json.load(file)
         with open(self.declare_parameter('car_file', '').value) as file:

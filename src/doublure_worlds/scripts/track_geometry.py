@@ -14,6 +14,10 @@ from math import atan2, ceil, cos, degrees, hypot, pi, radians, sin, tan
 ARC_STEP = radians(10)
 FACE_MARGIN = 0.05     # m, left out at the ends of a piece, see wall_faces
 OUTLINE_STEP = 0.02    # m, between the points of an obstacle outline
+# The largest car the CoVAPSy rules allow (0.48 x 0.19 m), from its rear axle
+CAR_FRONT, CAR_REAR, CAR_HALF_WIDTH = 0.36, 0.12, 0.095  # m
+# The mark of a start position: a short white line across, just ahead of the car
+SLOT_AHEAD, SLOT_LENGTH, SLOT_WIDTH = 0.40, 0.25, 0.02  # m
 
 
 def forward(yaw):
@@ -216,15 +220,38 @@ def wall_faces(pieces, thickness):
     return [faces['red'], faces['green']]
 
 
-def start_pose(track):
+def start_poses(track):
     """
-    Return where the car is created: x, y in metres, yaw in radians.
+    Return the start positions, from the front of the grid: x, y in metres, yaw in radians.
 
-    The start field of the track file, in degrees; without it, the start of
-    the centre line. sim.launch.py reads the same field.
+    The start_positions field of the track file, yaw in degrees; without it, one
+    position at the start of the centre line. sim.launch.py reads the same field.
     """
-    start = track.get('start', {})
-    return start.get('x', 0.0), start.get('y', 0.0), radians(start.get('yaw', 0.0))
+    positions = track.get('start_positions') or [{}]
+    return [(start.get('x', 0.0), start.get('y', 0.0), radians(start.get('yaw', 0.0)))
+            for start in positions]
+
+
+def car_corners(x, y, yaw):
+    """Return the corners of the largest car the rules allow, its rear axle at (x, y)."""
+    fx, fy = forward(yaw)
+    ex, ey = left(yaw)
+    return [(x + a * fx + b * ex, y + a * fy + b * ey)
+            for a in (-CAR_REAR, CAR_FRONT) for b in (-CAR_HALF_WIDTH, CAR_HALF_WIDTH)]
+
+
+def slot_boxes(track):
+    """
+    Return the mark of each start position as its centre, yaw, length and width.
+
+    A short line across the track, just ahead of the car, as on a starting grid.
+    """
+    boxes = []
+    for x, y, yaw in start_poses(track) if track.get('start_positions') else []:
+        fx, fy = forward(yaw)
+        boxes.append((x + SLOT_AHEAD * fx, y + SLOT_AHEAD * fy, yaw + pi / 2, SLOT_LENGTH,
+                      SLOT_WIDTH))
+    return boxes
 
 
 def obstacle_shape(obstacle):

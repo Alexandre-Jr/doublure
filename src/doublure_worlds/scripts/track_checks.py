@@ -3,7 +3,8 @@
 from math import degrees, hypot, pi, radians
 
 import numpy as np
-from track_geometry import forward, left, obstacle_outline, start_pose
+from track_geometry import (car_corners, CAR_FRONT, CAR_HALF_WIDTH, CAR_REAR, forward, left,
+                            obstacle_outline, start_poses)
 
 # CoVAPSy rules
 MIN_WIDTH = 0.7         # m, between the walls, everywhere
@@ -11,10 +12,12 @@ MIN_INNER_RADIUS = 0.4  # m, of the inner wall of a turn
 # How far the end of the centre line may be from its start: a closed track
 CLOSE_DISTANCE = 0.001  # m
 CLOSE_ANGLE = radians(0.1)
-# The start must leave room for the car: half its width (0.09 m), and a margin
+# A start position must leave room for the car: half its width (0.09 m), and a margin
 START_CLEARANCE = 0.15  # m, from the start point to the nearest wall
-# No obstacle this near the start: a 1/10 car is about 0.45 m long
+# No obstacle this near a start position: a 1/10 car is about 0.45 m long
 START_ZONE = 0.5        # m, from the start point to the nearest obstacle
+# Two start positions: cars of the largest size the rules allow must not touch
+START_GAP = 0.05        # m, kept between them, along and across
 
 
 def distance_to_wall(x, y, piece, thickness):
@@ -140,23 +143,39 @@ def check_widths(track, pieces):
 
 
 def check_start(track, pieces):
-    """Return the problems of the start: outside the track, or too near a wall."""
-    x, y, _ = start_pose(track)
-    if 'walls' in track and 'start' not in track:
-        return ['start: a track of walls has no centre line, give its start']
-    if not inside(x, y, track, pieces):
-        return [f'start ({x}, {y}): outside the track']
-    nearest = min(nearest_walls(x, y, track, pieces).values())
-    if nearest < START_CLEARANCE:
-        return [f'start ({x}, {y}): {nearest:.3f} m from a wall, '
-                f'the car needs at least {START_CLEARANCE} m']
-    return []
+    """Return the problems of the start positions: off the track, near a wall, too close."""
+    if 'start' in track:
+        return ['start: now start_positions, a list from the front of the grid']
+    if 'walls' in track and not track.get('start_positions'):
+        return ['start_positions: a track of walls has no centre line, give them']
+    problems = []
+    poses = start_poses(track)
+    for number, (x, y, yaw) in enumerate(poses):
+        name = f'start position {number} ({x}, {y})'
+        if not inside(x, y, track, pieces):
+            problems.append(f'{name}: outside the track')
+            continue
+        nearest = min(nearest_walls(x, y, track, pieces).values())
+        if nearest < START_CLEARANCE:
+            problems.append(f'{name}: {nearest:.3f} m from a wall, '
+                            f'the car needs at least {START_CLEARANCE} m')
+        elif not all(inside(cx, cy, track, pieces) for cx, cy in car_corners(x, y, yaw)):
+            problems.append(f'{name}: a car there would touch a wall')
+        fx, fy = forward(yaw)
+        ex, ey = left(yaw)
+        for other, (ox, oy, _) in enumerate(poses[:number]):
+            along = abs((ox - x) * fx + (oy - y) * fy)  # the grid faces one way
+            across = abs((ox - x) * ex + (oy - y) * ey)
+            if (along < CAR_FRONT + CAR_REAR + START_GAP
+                    and across < 2 * CAR_HALF_WIDTH + START_GAP):
+                problems.append(f'{name}: its car would touch that of position {other}')
+    return problems
 
 
 def check_obstacles(track, pieces):
-    """Return the problems of the obstacles: malformed, off the track, or on the start."""
+    """Return the problems of the obstacles: malformed, off the track, or on a start position."""
     problems = []
-    sx, sy, _ = start_pose(track)
+    starts = [(x, y) for x, y, _ in start_poses(track)]
     for number, obstacle in enumerate(track.get('obstacles', []), start=1):
         try:
             outline = obstacle_outline(obstacle)
@@ -166,9 +185,9 @@ def check_obstacles(track, pieces):
         if not all(inside(x, y, track, pieces) for x, y in outline):
             problems.append(f'obstacle {number}: not entirely on the track '
                             '(through a wall, or outside)')
-        near = min(hypot(x - sx, y - sy) for x, y in outline)
+        near = min(hypot(x - sx, y - sy) for x, y in outline for sx, sy in starts)
         if near < START_ZONE:
-            problems.append(f'obstacle {number}: {near:.3f} m from the start, '
+            problems.append(f'obstacle {number}: {near:.3f} m from a start position, '
                             f'keep at least {START_ZONE} m free for the car')
     return problems
 

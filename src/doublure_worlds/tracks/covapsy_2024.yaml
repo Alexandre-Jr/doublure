@@ -1,6 +1,6 @@
 # The track of the 2024 CoVAPSy race, traced wall by wall from two photos: an
 # outer wall with two S bends and a bump (left), and an island with a recess.
-# Read by the track generator and by sim.launch.py (start). Metres and degrees.
+# Read by the track generator and by sim.launch.py (start_positions). Metres and degrees.
 #
 # How it was traced: the camera and the walls were fitted together to the middle
 # of the wooden top of the walls.
@@ -16,7 +16,17 @@
 # Not here: the wooden arch over the track, at the finish line.
 # Raced counter-clockwise, as the cars on the photo: red island on the left.
 
-start: {x: 3.15, y: 8.10, yaw: 180}   # [guess] on the top straight, before the arch
+# The starting grid, from the front: where the rear axle of each car is, facing the
+# race way. Two lanes in steps: each car half a row (0.325 m) behind the one
+# before, on the other side; the first mark 0.30 m behind the finish line.
+# [guess] spacing, from a photo of the 2026 race.
+start_positions:
+  - {x: 3.2, y: 7.85, yaw: 180}
+  - {x: 3.525, y: 8.35, yaw: 180}
+  - {x: 3.85, y: 7.85, yaw: 180}
+  - {x: 4.175, y: 8.35, yaw: 180}
+  - {x: 4.5, y: 7.85, yaw: 180}
+  - {x: 4.825, y: 8.35, yaw: 180}
 
 markings:
   - line: {from: [2.50, 7.45], to: [2.50, 8.75], width: 0.02}   # [guess] finish line, under the arch

@@ -23,7 +23,8 @@ class LapTimer(Node):
             raise ValueError('the track has no start line: add one to its markings')
         # The first marking of a track is its start line.
         line = track['markings'][0]['line']
-        yaw = radians(track.get('start', {}).get('yaw', 0.0))
+        # The race way: that of the grid.
+        yaw = radians((track.get('start_positions') or [{}])[0].get('yaw', 0.0))
         self.line = make_line(line['from'], line['to'], yaw)
         self.front = body['length'] - body['rear_overhang']  # m, from the rear axle
 

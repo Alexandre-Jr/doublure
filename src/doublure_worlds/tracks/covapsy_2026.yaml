@@ -1,6 +1,6 @@
 # The track of the 2026 CoVAPSy race, traced wall by wall from one overhead
 # photo: an outer wall with a step (top right) and a bump (bottom), and an island.
-# Read by the track generator and by sim.launch.py (start). Metres and degrees.
+# Read by the track generator and by sim.launch.py (start_positions). Metres and degrees.
 #
 # How it was traced: the perspective was removed with the edges and the seam of
 # the floor, then the corners and radii were fitted to the middle of the wooden
@@ -12,12 +12,20 @@
 # It gives cars of 0.40 to 0.47 m. To measure: any real length of the track.
 # [guess] top left corner of the island: hidden by the arch and two people.
 # [guess] red on the left side of the island: that face is not seen on the photo.
-# Not here: the wooden arch over the track, at the finish line, and the starting
-# grid painted on the left straight.
+# Not here: the wooden arch over the track, at the finish line. The starting grid
+# painted on the left straight is not traced: its marks come from start_positions.
 # Raced counter-clockwise here: red island on the left, as the rules ask and as
 # on the other tracks. The cars on the photo go the other way.
 
-start: {x: 0.675, y: 8.00, yaw: -90}   # before the finish line, going down the left straight
+# The starting grid, from the front: where the rear axle of each car is, facing the
+# race way. Two lanes in steps: each car half a row (0.325 m) behind the one
+# before, on the other side; the first mark 0.30 m behind the finish line.
+# [guess] spacing, from a photo of the 2026 race.
+start_positions:
+  - {x: 0.925, y: 8, yaw: -90}
+  - {x: 0.425, y: 8.325, yaw: -90}
+  - {x: 0.925, y: 8.65, yaw: -90}
+  - {x: 0.425, y: 8.975, yaw: -90}
 
 markings:
   # The finish line. [guess] not seen on the photo: under the arch.

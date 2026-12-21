@@ -31,20 +31,25 @@ RECORDED = [
 
 def create_car(context):
     """
-    Create the car at the start of the track: its start field, or the origin.
+    Create the car at its start position on the track, or at the origin.
 
     Also start the node that puts it back there, on /sim/reset.
 
-    A function, not a plain Node: it needs the value of world:= to find the
-    track file, and that value is only known when the launch runs.
+    A function, not a plain Node: it needs the values of world:= and
+    start_position:= to find the place, and they are only known when the launch runs.
     """
     world = LaunchConfiguration('world').perform(context)
+    number = int(LaunchConfiguration('start_position').perform(context))
     track_file = os.path.join(
         get_package_share_directory('doublure_worlds'), 'tracks', world + '.yaml')
-    start = {}
+    positions = [{}]
     if os.path.exists(track_file):
         with open(track_file) as file:
-            start = yaml.safe_load(file).get('start', {})
+            positions = yaml.safe_load(file).get('start_positions') or [{}]
+    if not 0 <= number < len(positions):
+        raise ValueError(f'start_position:={number}: the track {world} has the positions '
+                         f'0 to {len(positions) - 1}')
+    start = positions[number]
     x, y = float(start.get('x', 0.0)), float(start.get('y', 0.0))
     yaw = radians(start.get('yaw', 0.0))
     # Reads /robot_description and creates the car, 5 cm above the ground.
@@ -92,6 +97,9 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'world', default_value='covapsy_2026',
             description='Track to load: name of a file in doublure_worlds/tracks/, without .yaml'),
+        DeclareLaunchArgument(
+            'start_position', default_value='0',
+            description='Where the car starts: 0 at the front of the grid, then 1, 2...'),
         DeclareLaunchArgument(
             'gui', default_value='true', choices=['true', 'false'],
             description='false: no Gazebo window, the simulation is the same'),

@@ -42,7 +42,7 @@ foreach(track_file ${track_files})
 endforeach()
 add_custom_target(generated_worlds ALL DEPENDS ${generated_worlds})
 install(FILES ${generated_worlds} DESTINATION share/${PROJECT_NAME}/worlds)
-# The track files too: sim.launch.py reads their start.
+# The track files too: sim.launch.py reads their start positions.
 install(FILES ${track_files} DESTINATION share/${PROJECT_NAME}/tracks)
 
 ament_package()

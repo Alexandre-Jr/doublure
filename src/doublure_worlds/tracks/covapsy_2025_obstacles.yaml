@@ -1,12 +1,24 @@
 # The track of the 2025 CoVAPSy race with five fixed obstacles, to practise
-# avoiding them. Read by the track generator and by sim.launch.py (start).
+# avoiding them. Read by the track generator and by sim.launch.py (start_positions).
 # Metres and degrees.
 #
 # Same walls, start and marking as covapsy_2025.yaml, which says how they were
 # traced: change both files together. The obstacles are invented, not from the race.
 # Raced counter-clockwise here: red island on the left.
 
-start: {x: 0.80, y: 6.12, yaw: -90}   # on the long left straight, going down
+# The starting grid, from the front: where the rear axle of each car is, facing the
+# race way. Two lanes in steps: each car half a row (0.325 m) behind the one
+# before, on the other side; the first mark 0.30 m behind the finish line.
+# [guess] spacing, from a photo of the 2026 race.
+start_positions:
+  - {x: 1.05, y: 6.32, yaw: -90}
+  - {x: 0.55, y: 6.645, yaw: -90}
+  - {x: 1.05, y: 6.97, yaw: -90}
+  - {x: 0.55, y: 7.295, yaw: -90}
+  - {x: 1.05, y: 7.62, yaw: -90}
+  - {x: 0.55, y: 7.945, yaw: -90}
+  - {x: 1.05, y: 8.27, yaw: -90}
+  - {x: 0.55, y: 8.595, yaw: -90}
 
 markings:
   - line: {from: [0.02, 5.62], to: [1.58, 5.62], width: 0.05}   # line seen on the photo

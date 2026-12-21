@@ -1,5 +1,5 @@
 # A stadium: two straights and two half turns. Wide and gentle, to start with.
-# Read by the track generator and by sim.launch.py (start). Metres and degrees.
+# Read by the track generator and by sim.launch.py (start_positions). Metres and degrees.
 # The centre line starts at the origin, facing +x.
 #
 # Checks for any track:
@@ -7,13 +7,20 @@
 #   the car: radius well above its smallest turn, wheelbase / tan(max steering)
 #            = 0.257 / tan(0.314) = 0.79 m for the yellow car
 
-# Where the car is created (its rear axle) and where it faces: x, y in m, yaw in
-# degrees. Optional: without it, the start of the centre line.
-start: {x: 0.0, y: 0.0, yaw: 0}
+# The starting grid, from the front: where the rear axle of each car is, facing the
+# race way. Two lanes in steps: each car half a row (0.325 m) behind the one
+# before, on the other side; the first mark 0.30 m behind the finish line.
+# [guess] spacing, from a photo of the 2026 race.
+start_positions:
+  - {x: 1.2, y: 0.2, yaw: 0}
+  - {x: 0.875, y: -0.2, yaw: 0}
+  - {x: 0.55, y: 0.2, yaw: 0}
+  - {x: 0.225, y: -0.2, yaw: 0}
+  - {x: -0.1, y: 0.2, yaw: 0}
 
 # Lines painted on the floor, white: from and to in m (x, y), width in m.
 markings:
-  - line: {from: [0.5, -0.4], to: [0.5, 0.4], width: 0.05}   # start line, across the track
+  - line: {from: [1.9, -0.4], to: [1.9, 0.4], width: 0.05}   # start line, across the track
 
 width: 0.8                      # between the walls
 wall: {height: 0.2, thickness: 0.02}   # CoVAPSy rules: 200 mm high

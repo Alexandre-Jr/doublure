@@ -6,7 +6,7 @@ import zlib
 
 import numpy as np
 from track_geometry import (forward, left, marking_boxes, obstacle_outline, obstacle_shape,
-                            start_pose, wall_boxes)
+                            slot_boxes, start_poses, wall_boxes)
 
 FLOOR_MARGIN = 1.0  # m, of floor around the walls
 # The floor of the race: grey linoleum, "concrete effect leone anthracite"
@@ -165,7 +165,8 @@ def markings_sdf(track):
     lines = [MARKING.format(index=index, x=x, y=y, z=MARKING_THICKNESS / 2, yaw=yaw,
                             length=length, width=width, thickness=MARKING_THICKNESS,
                             colour=MARKING_COLOUR)
-             for index, (x, y, yaw, length, width) in enumerate(marking_boxes(track), start=1)]
+             for index, (x, y, yaw, length, width)
+             in enumerate(marking_boxes(track) + slot_boxes(track), start=1)]
     return MARKINGS.format(lines='\n'.join(lines)) if lines else ''
 
 
@@ -259,7 +260,7 @@ def picture(pieces, track, title):
 
     figure, axes = plt.subplots()
     axes.set_facecolor((0.43, 0.43, 0.46))  # floor
-    for x, y, yaw, length, width in marking_boxes(track):
+    for x, y, yaw, length, width in marking_boxes(track) + slot_boxes(track):
         fx, fy = forward(yaw)
         ex, ey = left(yaw)
         axes.add_patch(plt.Polygon([(x + a * fx + b * ex, y + a * fy + b * ey) for a, b in
@@ -272,18 +273,21 @@ def picture(pieces, track, title):
     for obstacle in track.get('obstacles', []):
         colour = obstacle_shape(obstacle)[1].get('colour', OBSTACLE_COLOUR)
         axes.add_patch(plt.Polygon(obstacle_outline(obstacle), color=colour))
-    x, y, yaw = start_pose(track)
-    fx, fy = forward(yaw)
     yellow = (0.98, 0.86, 0.16)
-    axes.annotate('', xy=(x + 0.3 * fx, y + 0.3 * fy), xytext=(x, y),
-                  arrowprops={'arrowstyle': '->', 'color': yellow, 'lw': 2})
-    axes.plot(x, y, 'o', color=yellow)
-    axes.text(x, y - 0.12, 'start', color=yellow, ha='center', va='top')
+    for number, (x, y, yaw) in enumerate(start_poses(track)):
+        fx, fy = forward(yaw)
+        axes.annotate('', xy=(x + 0.3 * fx, y + 0.3 * fy), xytext=(x, y),
+                      arrowprops={'arrowstyle': '->', 'color': yellow, 'lw': 2})
+        axes.plot(x, y, 'o', color=yellow)
+        ex, ey = left(yaw)
+        side = 0.15 if number % 2 == 0 else -0.15  # beside the car: the lanes alternate
+        axes.text(x + side * ex, y + side * ey, str(number), color=yellow, ha='center',
+                  va='center')
     axes.set_aspect('equal')  # a metre is as long on both axes
     axes.autoscale_view()
     axes.margins(0.05)
     axes.grid(alpha=0.3)
     axes.set_xlabel('x (m)')
     axes.set_ylabel('y (m)')
-    axes.set_title(f'{title}: walls by their paint, yellow = start')
+    axes.set_title(f'{title}: walls by their paint, yellow = start positions')
     return figure

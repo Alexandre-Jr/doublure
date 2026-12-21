@@ -55,6 +55,7 @@ ros2 launch doublure_bringup sim.launch.py
 | --- | --- | --- |
 | `world:=` | the track: a file of [`tracks/`](src/doublure_worlds/tracks/), without `.yaml` | `covapsy_2026` |
 | `car:=` | the car: a file of [`config/`](src/doublure_description/config/), without `.yaml` | `ensta_yellow_covapsy2627` |
+| `start_position:=` | where the car starts on the grid of the track: `0` at the front, then `1`, `2`... | `0` |
 | `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
 | `referee:=` | `true`: [the referee](#the-referee) times the laps, tells the collisions and the faults | `false` |
 | `ideal:=` | `false`: the commands and the sensors make [the errors of the real ones](#the-errors-of-the-real-car) | `true` |
