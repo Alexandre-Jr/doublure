@@ -63,8 +63,8 @@ class Window(Panel):
                                   if car else None)
         curve = car['battery']['curve'] if car else [(0, EMPTY), (1, FULL)]
         self.empty, self.full = curve[0][1], curve[-1][1]
-        errors = recording.errors()
-        self.title = f'{title} · {errors}' if errors else title
+        self.title = title
+        self.errors = recording.errors()  # with which errors it was recorded
         self.dragged = None  # s, where the mouse holds the wave
         self.list = EventList(self, recording.start, self.events(), self.go_to)
         self.list_open = False
@@ -109,6 +109,7 @@ class Window(Panel):
             self.list.draw()
         y = self.end - TIMES
         self.elapsed = self.number(MARGIN, y, '', TEXT, 'w')
+        self.text((MARGIN + self.right) / 2, y, self.errors, FAINT, 12)
         self.number(self.right, y, clock(self.recording.end - self.recording.start), FAINT, 'e')
         self.draw_controls()
         y, width = self.end - COMMANDS, (self.right - MARGIN - 32) / 2

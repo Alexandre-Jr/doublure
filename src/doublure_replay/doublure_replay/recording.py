@@ -22,6 +22,8 @@ DESCRIPTION = '/robot_description'  # named after the car file
 TF = '/tf'  # where the front wheels really point
 STEERING_FRAMES = ('front_left_steering', 'front_right_steering')
 WHEEL_PERIOD = 0.02  # s, between two angles of the wheels kept: /tf comes 1000 times a second
+SEED = r'Realistic .*, seed (\d+)'  # what each sensor says when it starts
+SESSION = 10.0  # s, the sensors of one run all start within it
 # What RViz draws and changes with time.
 SENSORS = ('/scan', '/sim/scan_perfect', '/camera/image_raw', '/sim/camera/image_raw',
            '/ultrasonic/rear', '/sim/ultrasonic_perfect', '/tf')
@@ -119,15 +121,25 @@ class Recording:
             return yaml.safe_load(file)
 
     def errors(self):
-        """Return with which errors it was recorded, from the texts of the nodes; or ''."""
-        seeds = []
-        for _, text in self.messages[TEXTS]:
-            if text.msg.startswith('Ideal '):
-                return 'ideal'
-            found = re.fullmatch(r'Realistic .*, seed (\d+)', text.msg)
-            if found and found.group(1) not in seeds:
-                seeds.append(found.group(1))
-        return f"ideal:=false, seed {', '.join(seeds)}" if seeds else ''
+        """
+        Return with which errors it was recorded, from the texts of the nodes; or ''.
+
+        Each sensor says it when it starts. The recording may also get such texts
+        of an earlier run, kept by /rosout: only those written within SESSION
+        of the last one count.
+        """
+        said = [(text.stamp.sec + text.stamp.nanosec * 1e-9, text.msg)
+                for _, text in self.messages[TEXTS]
+                if text.msg.startswith('Ideal ') or re.fullmatch(SEED, text.msg)]
+        if not said:
+            return ''
+        last = max(written for written, _ in said)
+        said = [message for written, message in said if written > last - SESSION]
+        if any(message.startswith('Ideal ') for message in said):
+            return 'ideal'
+        seeds = {re.fullmatch(SEED, message).group(1) for message in said}
+        return f'ideal:=false, seed {seeds.pop()}' if len(seeds) == 1 else (
+            'ideal:=false, a seed per sensor')
 
     def at(self, topic, now):
         """Return the message of a topic that was valid at this time, or None."""

@@ -1,6 +1,6 @@
 """Finding the command of an instant."""
 
-from doublure_replay.recording import car_name, last_before, wheel_angle
+from doublure_replay.recording import car_name, last_before, Recording, TEXTS, wheel_angle
 import pytest
 
 MESSAGES = [(1.0, 'a'), (2.0, 'b'), (4.0, 'c')]
@@ -49,3 +49,25 @@ def test_wheel_angle():
                                  turned('rear_left_wheel', 1.0)])
     assert wheel_angle(both) == pytest.approx(0.2)
     assert wheel_angle(TFMessage(transforms=[turned('rear_left_wheel', 1.0)])) is None
+
+
+def test_errors():
+    from rcl_interfaces.msg import Log
+
+    def said(written, text):
+        message = Log(msg=text)
+        message.stamp.sec = written
+        return 0.0, message
+
+    recording = Recording.__new__(Recording)
+    old = [said(100, 'Realistic LiDAR, seed 2697'), said(100, 'Realistic camera, seed 5910')]
+    new = [said(300, 'Realistic LiDAR, seed 7'), said(301, 'Realistic camera, seed 7')]
+    recording.messages = {TEXTS: old + new + old}  # texts of an earlier run, before and after
+    assert recording.errors() == 'ideal:=false, seed 7'
+    recording.messages = {TEXTS: [said(300, 'Realistic LiDAR, seed 1'),
+                                  said(300, 'Realistic camera, seed 2')]}
+    assert recording.errors() == 'ideal:=false, a seed per sensor'
+    recording.messages = {TEXTS: old + [said(300, 'Ideal LiDAR')]}
+    assert recording.errors() == 'ideal'
+    recording.messages = {TEXTS: []}
+    assert recording.errors() == ''
