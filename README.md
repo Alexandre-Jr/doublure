@@ -12,7 +12,7 @@
   <a href="#repository">Repository</a>
 </p>
 
-![One lap of the CoVAPSy 2026 track, in Gazebo](assets/simulator.gif)
+![A race on the CoVAPSy 2025 track, in Gazebo: the yellow car, driven by the 2024-25 robot code, among seven opponents](assets/simulator.gif)
 
 Doublure is a pure simulator: it contains no robot code. It talks to the
 robot code only through ROS topics, so the same robot code can drive the
