@@ -17,12 +17,14 @@ EVENT = '/sim/event'  # of the referee, such as 'collision: wall, front, at 1.2 
 SPEED = '/encoder/angular_speed'  # what the robot read
 CAR_STATE = '/sim/car_state'  # what really happened
 BATTERY = '/battery'
+REAR, REAR_PERFECT = '/ultrasonic/rear', '/sim/ultrasonic_perfect'
 DESCRIPTION = '/robot_description'  # named after the car file
 TF = '/tf'  # where the front wheels really point
 STEERING_FRAMES = ('front_left_steering', 'front_right_steering')
 WHEEL_PERIOD = 0.02  # s, between two angles of the wheels kept: /tf comes 1000 times a second
 # What RViz draws and changes with time.
-SENSORS = ('/scan', '/sim/scan_perfect', '/camera/image_raw', '/ultrasonic/rear', '/tf')
+SENSORS = ('/scan', '/sim/scan_perfect', '/camera/image_raw', '/sim/camera/image_raw',
+           '/ultrasonic/rear', '/sim/ultrasonic_perfect', '/tf')
 # Nodes whose texts say nothing about the car: the recorder and the bridges.
 SILENT = ('rosbag2', 'ros_gz_bridge', 'reset_bridge')
 
@@ -66,7 +68,8 @@ class Recording:
     """The commands, speeds, events, battery and texts of a recording, each with its time (s)."""
 
     def __init__(self, path):
-        kept = THROTTLE, STEERING, RESET, LAP, EVENT, SPEED, CAR_STATE, BATTERY, DESCRIPTION, TEXTS
+        kept = (THROTTLE, STEERING, RESET, LAP, EVENT, SPEED, CAR_STATE, BATTERY, REAR,
+                REAR_PERFECT, DESCRIPTION, TEXTS)
         self.messages = {topic: [] for topic in kept}
         # Of the sensors only where each message is: the images would fill the memory.
         self.places = {topic: [] for topic in SENSORS}  # (s, the same in ns)

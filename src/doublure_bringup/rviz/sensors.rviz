@@ -47,12 +47,26 @@ Visualization Manager:
       Topic:
         Depth: 1
         Value: /ultrasonic/rear
+    - Class: rviz_default_plugins/Range
+      Name: Rear ultrasonic, perfect (simulator only)
+      Enabled: true
+      Alpha: 0.25
+      Color: 170; 215; 255
+      Topic:
+        Depth: 1
+        Value: /sim/ultrasonic_perfect
     - Class: rviz_default_plugins/Image
       Name: Camera
       Enabled: true
       Topic:
         Depth: 1
         Value: /camera/image_raw
+    - Class: rviz_default_plugins/Image
+      Name: Camera, perfect (simulator only)
+      Enabled: true
+      Topic:
+        Depth: 1
+        Value: /sim/camera/image_raw
   Global Options:
     Background Color: 48; 48; 48
     Fixed Frame: base_link

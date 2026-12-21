@@ -20,8 +20,9 @@ import yaml
 # /sim/joint_states: about 1000 messages per second each.
 RECORDED = [
     '/cmd/throttle', '/cmd/steering_angle',
-    '/scan', '/sim/scan_perfect', '/camera/image_raw', '/encoder/angular_speed',
-    '/ultrasonic/rear', '/battery',
+    '/scan', '/sim/scan_perfect', '/camera/image_raw', '/sim/camera/image_raw',
+    '/encoder/angular_speed',
+    '/ultrasonic/rear', '/sim/ultrasonic_perfect', '/battery',
     '/sim/car_state', '/sim/car_reset', '/sim/lap_time', '/sim/event',
     '/tf', '/tf_static', '/robot_description',
     '/rosout',

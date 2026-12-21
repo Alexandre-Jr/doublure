@@ -57,10 +57,28 @@ ros2 launch doublure_bringup sim.launch.py
 | `car:=` | the car: a file of [`config/`](src/doublure_description/config/), without `.yaml` | `ensta_yellow_covapsy2627` |
 | `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
 | `referee:=` | `true`: [the referee](#the-referee) times the laps, tells the collisions and the faults | `false` |
-| `ideal:=` | `false`: the LiDAR, the steering, the motor, the battery, the encoder, the ultrasonic sensor and the camera make the errors of the real ones (noise, lost rays, sweep, delay; gain, offset, play; weaker reverse, slow start; discharge, drop under load; noise, updated only at each pulse; noise, lost echoes, whole centimetres; colours, noise) | `true` |
+| `ideal:=` | `false`: the commands and the sensors make [the errors of the real ones](#the-errors-of-the-real-car) | `true` |
 | `battery:=` | the battery at the start, in volts at rest, as a voltmeter reads it: the motor is stronger with a fuller one; `0` takes the `drive: voltage` of the car | `0` |
 | `seed:=` | with `ideal:=false`, a number: the same errors each time; -1 draws a new one, shown in the terminal | `-1` |
 | `record:=` | `true`: [records the run](#record-and-replay) | `false` |
+
+### The errors of the real car
+
+With `ideal:=false`, each part makes the errors of the real one; their values are
+in the car file and in the files of its components, most of them still guessed:
+
+| Part | Errors |
+| --- | --- |
+| LiDAR | noise, scale error, lost rays; each turn measured while the car moves, received 30 ms after its end |
+| Steering | gain, offset, play of the linkage |
+| Motor | weaker in reverse, the push builds up slowly |
+| Battery | it empties, its voltage drops under load; the motor follows its voltage |
+| Encoder | noise; the reading changes only at each pulse, 0 after the firmware timeout |
+| Ultrasonic | noise, lost echoes, whole centimetres |
+| Camera | white balance, saturation, noise of the pixels |
+
+`/sim/scan_perfect`, `/sim/camera/image_raw` and `/sim/ultrasonic_perfect` keep the
+LiDAR, the camera and the ultrasonic sensor without their errors, to compare.
 
 ### Connect the robot code
 
@@ -120,8 +138,9 @@ and these events (also on `/sim/event`):
 ros2 launch doublure_bringup sensors.launch.py
 ```
 
-RViz shows the car with its LiDAR (red points), its rear ultrasonic sensor
-(blue cone) and its camera.
+RViz shows the car with its LiDAR (red points; in light blue the scan without its
+errors), its rear ultrasonic sensor (blue cone; the paler one without its errors)
+and its camera, with and without its errors.
 
 ### Record and replay
 
@@ -147,8 +166,11 @@ recording (the wave), with which errors it was recorded, and at each instant:
 
 - the commands: throttle, and steering with a thin mark where the wheels really point;
 - what the car did: its true speed, with a thin mark at what the encoder read, and
-  the battery voltage, from empty to full.
-The wave is the speed of the car: click or drag it to go anywhere. The marks are the
+  the battery voltage, from empty to full;
+- what is behind it: what the ultrasonic sensor read, up to 2 m, with a thin mark at
+  the true distance.
+
+Click or drag the wave to go anywhere. The marks are the
 laps and the events of the referee: the mouse on one tells what it is, a click goes
 there. The button at the top right, or E, opens the list of them all. Space pauses,
 the left and right arrows jump 5 s.
@@ -189,7 +211,7 @@ The ROS 2 packages, in [`src/`](src/):
 | [`doublure_description`](src/doublure_description/) | the cars: shape, mass, joints, sensor positions |
 | [`doublure_worlds`](src/doublure_worlds/) | the tracks |
 | [`doublure_actuators`](src/doublure_actuators/) | turns the commands of the robot into those of the simulated car |
-| [`doublure_sensors`](src/doublure_sensors/) | the sensors Gazebo does not simulate |
+| [`doublure_sensors`](src/doublure_sensors/) | what the real sensors send, from what Gazebo measures |
 | [`doublure_referee`](src/doublure_referee/) | times the laps, tells the collisions and the faults |
 | [`doublure_reset`](src/doublure_reset/) | puts the car back at the start |
 | [`doublure_teleop`](src/doublure_teleop/) | drives the car by hand |
@@ -231,7 +253,7 @@ Draft. Every topic of the contract works: the two commands (steering, and
 throttle through a model of the ESC, the motor and the battery) and the five
 sensors (LiDAR, camera, speed encoder, rear ultrasonic, battery voltage), plus
 `/tf_static`. With `ideal:=false`, the commands and every sensor make the
-errors of the real ones. Most values of the car are provisional,
+errors of the real ones. Most values of the car, errors included, are provisional,
 not measured (see the comments in its YAML file and its profile).
 
 ## Context

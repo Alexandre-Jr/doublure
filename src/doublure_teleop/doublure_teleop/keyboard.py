@@ -6,7 +6,7 @@ import signal
 from ament_index_python.packages import get_package_share_directory
 from doublure_teleop.keypad import Keypad
 from doublure_teleop.slider import Slider
-from doublure_ui.drawing import (BACKGROUND, box, circle, FAINT, GREEN, RED, ring, SURFACE, TEXT,
+from doublure_ui.drawing import (BACKGROUND, BLUE, box, circle, FAINT, RED, ring, SURFACE, TEXT,
                                  YELLOW)
 from doublure_ui.panel import MARGIN, Meter, Panel
 import rclpy
@@ -153,7 +153,7 @@ class Keyboard(Panel):
         self.canvas.itemconfig(
             self.disc, image=self.switch_on if self.driving else self.switch_off)
         self.throttle_meter.show(
-            throttle / MAX_THROTTLE, GREEN if throttle >= 0 else RED, f'{throttle:+.2f}')
+            throttle / MAX_THROTTLE, BLUE if throttle >= 0 else RED, f'{throttle:+.2f}')
         # Positive = left in the contract, but right on the screen.
         self.steering_meter.show(-steering / MAX_ANGLE, YELLOW, f'{steering:+.2f} rad')
         help_text = ('WASD or arrows: drive' if self.driving

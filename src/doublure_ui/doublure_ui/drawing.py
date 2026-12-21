@@ -8,6 +8,7 @@ BACKGROUND, SURFACE, SHADOW = '#26282e', '#4a4e59', '#33363e'
 TEXT, FAINT = '#ffffff', '#9da2ae'
 YELLOW, OCHRE = '#fbdc2a', '#b89d10'  # like the car, and its shadow
 GREEN, RED = '#6abe30', '#e0605a'
+BLUE = '#50a0ff'  # the bars of the meters, like the ultrasonic cone in RViz
 
 # A shape is a function: the distance from each point to its edge, negative inside.
 

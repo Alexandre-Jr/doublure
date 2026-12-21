@@ -51,15 +51,22 @@ class Ultrasonic(Node):
             'Ideal ultrasonic' if self.ideal else f'Realistic ultrasonic, seed {seed}')
 
         self.publisher = self.create_publisher(Range, 'ultrasonic/rear', 1)
+        # Without the errors, to compare: not part of the contract.
+        self.perfect = self.create_publisher(Range, 'sim/ultrasonic_perfect', 1)
         self.create_subscription(LaserScan, 'sim/ultrasonic_rear', self.on_scan, 1)
 
     def on_scan(self, scan):
         """Keep the nearest echo, like the real sensor."""
         # distances from the face: the rays start ray_setback behind it
         echoes = [r - self.ray_setback for r in scan.ranges if r <= scan.range_max]
+        self.perfect.publish(self.as_range(scan, echoes))
         if echoes and not self.ideal:
             nearest = noise(min(echoes), self.spec, self.random)
             echoes = [] if lose_echo(self.spec, self.random) else [whole_cm(nearest)]
+        self.publisher.publish(self.as_range(scan, echoes))
+
+    def as_range(self, scan, echoes):
+        """Return the nearest echo as a sensor_msgs/Range, or what the sensor sends without one."""
         message = Range()
         message.header = scan.header
         message.radiation_type = Range.ULTRASOUND
@@ -72,7 +79,7 @@ class Ultrasonic(Node):
             message.range = self.too_close
         else:
             message.range = min(echoes)
-        self.publisher.publish(message)
+        return message
 
 
 def main():
