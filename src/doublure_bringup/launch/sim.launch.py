@@ -140,6 +140,10 @@ def generate_launch_description():
         Node(package='doublure_sensors', executable='lidar', output='screen',
              parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal'),
                           'seed': LaunchConfiguration('seed')}]),
+        # Publishes /camera/image_raw: the picture of Gazebo, as the real camera sees it.
+        Node(package='doublure_sensors', executable='camera', output='screen',
+             parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal'),
+                          'seed': LaunchConfiguration('seed')}]),
         # Publishes /ultrasonic/rear: the nearest echo of the simulated cone.
         Node(package='doublure_sensors', executable='ultrasonic', output='screen',
              parameters=[{'car_file': car_file, 'ideal': LaunchConfiguration('ideal'),

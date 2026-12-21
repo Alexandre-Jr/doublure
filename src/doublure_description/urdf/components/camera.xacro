@@ -39,10 +39,11 @@
     </joint>
 
     <!-- The simulated sensor, read by Gazebo only. It looks along x of the
-         link "camera"; the images carry the optical frame (CONTRACT.md). -->
+         link "camera"; the images carry the optical frame (CONTRACT.md).
+         The camera node of doublure_sensors makes /camera/image_raw from them. -->
     <gazebo reference="camera">
       <sensor name="camera" type="camera">
-        <topic>camera/image_raw</topic>
+        <topic>sim/camera/image_raw</topic>
         <gz_frame_id>camera_optical</gz_frame_id>
         <update_rate>${rate}</update_rate>
         <camera>

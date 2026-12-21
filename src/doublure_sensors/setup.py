@@ -28,6 +28,7 @@ setup(
             'lidar = doublure_sensors.lidar:main',
             'ultrasonic = doublure_sensors.ultrasonic:main',
             'battery = doublure_sensors.battery:main',
+            'camera = doublure_sensors.camera:main',
         ],
     },
 )

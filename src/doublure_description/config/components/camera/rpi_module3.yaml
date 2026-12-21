@@ -1,3 +1,9 @@
 # Raspberry Pi Camera Module 3 (standard lens). Metres and radians.
 size: {depth: 0.0115, width: 0.025, height: 0.024}   # to check in the datasheet
 hfov: 1.152                # 66 deg horizontal (75 deg diagonal), datasheet
+# Errors of the real one, with ideal:=false; see doublure_sensors/camera.py.
+# Measure: photograph the red and the green walls with the camera of the car, the
+# same in the simulator, at the same place; compare the mean HSV of each wall.
+noise: 0.01                # [guess] standard deviation of each pixel, 0 to 1: a still picture of a plain wall
+white_balance: [1.05, 1.0, 0.9]   # [guess] gain of red, green, blue: indoor light, warmer; all up = brighter
+saturation: 0.85           # [guess] 1 = the colours of the simulator, 0 = grey
