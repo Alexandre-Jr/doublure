@@ -38,6 +38,28 @@ foreach(car_file ${car_files})
     COMMENT "Generating the body of ${name}")
   list(APPEND stamps ${stamp})
 endforeach()
+# The opponents (doublure_traffic): the generic car, one paint per opponent, in
+# this order. No red and no green: the robot looks for them on the walls
+# (2024-25 code: hue 0-10 or 160-180, and 30-80, of 180); no pink nor yellow either.
+set(opponent_paints
+  "1_blue:0.10 0.30 0.90" "2_white:0.92 0.92 0.92" "3_purple:0.45 0.18 0.75"
+  "4_black:0.08 0.08 0.09" "5_cyan:0.05 0.62 0.85" "6_orange:0.95 0.52 0.05"
+  "7_grey:0.45 0.46 0.48")
+foreach(paint ${opponent_paints})
+  string(REPLACE ":" ";" parts ${paint})
+  list(GET parts 0 name)
+  list(GET parts 1 colour)
+  separate_arguments(colour)
+  set(stamp ${CMAKE_CURRENT_BINARY_DIR}/opponent_${name}.stamp)
+  add_custom_command(
+    OUTPUT ${stamp}
+    COMMAND ${Python3_EXECUTABLE} ${generator} ${CMAKE_CURRENT_SOURCE_DIR}/config/generic.yaml
+            ${CMAKE_CURRENT_BINARY_DIR}/meshes/opponents/${name} --paint ${colour}
+    COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/config/generic.yaml ${generator_files}
+    COMMENT "Generating the body of opponent ${name}")
+  list(APPEND stamps ${stamp})
+endforeach()
 add_custom_target(meshes ALL DEPENDS ${stamps})
 install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/meshes DESTINATION share/${PROJECT_NAME})
 

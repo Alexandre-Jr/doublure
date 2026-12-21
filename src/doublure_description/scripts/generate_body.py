@@ -20,6 +20,9 @@ def main():
     parser = argparse.ArgumentParser(description='Generate the meshes of a car.')
     parser.add_argument('car', help='car file (config/<name>.yaml)')
     parser.add_argument('folder', help='where to write body.dae and rim.dae')
+    parser.add_argument('--paint', nargs=3, type=float, metavar=('R', 'G', 'B'),
+                        help='another colour for the paint of the body, 0 to 1 '
+                        '(the opponents: one car, several colours)')
     arguments = parser.parse_args()
 
     with open(arguments.car) as file:
@@ -28,9 +31,12 @@ def main():
     if not os.path.isfile(os.path.join(os.path.dirname(__file__), 'bodies', f'{name}.py')):
         parser.exit(1, f'{arguments.car}: look: body: {name}: no bodies/{name}.py\n')
     look = import_module(f'bodies.{name}')
+    colours = dict(look.COLOURS)
+    if arguments.paint:
+        colours['paint'] = tuple(arguments.paint)
     os.makedirs(arguments.folder, exist_ok=True)
-    write(look.body(car), look.COLOURS, os.path.join(arguments.folder, 'body.dae'))
-    write(look.rim(car), look.COLOURS, os.path.join(arguments.folder, 'rim.dae'))
+    write(look.body(car), colours, os.path.join(arguments.folder, 'body.dae'))
+    write(look.rim(car), colours, os.path.join(arguments.folder, 'rim.dae'))
 
 
 if __name__ == '__main__':

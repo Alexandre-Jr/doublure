@@ -33,7 +33,8 @@ def create_car(context):
     """
     Create the car at its start position on the track, or at the origin.
 
-    Also start the node that puts it back there, on /sim/reset.
+    Also start the node that puts it back there, on /sim/reset, and the
+    opponents on the other places of the grid.
 
     A function, not a plain Node: it needs the values of world:= and
     start_position:= to find the place, and they are only known when the launch runs.
@@ -58,10 +59,29 @@ def create_car(context):
                             '-x', str(x), '-y', str(y), '-z', '0.05', '-Y', str(yaw)]),
             Node(package='doublure_reset', executable='reset', output='screen',
                  parameters=[{'world': world, 'x': x, 'y': y, 'yaw': yaw}]),
-            # The services of Gazebo that the reset uses; their names contain the world.
+            # The services of Gazebo that the reset and the opponents use; their names
+            # contain the world.
             Node(package='ros_gz_bridge', executable='parameter_bridge', name='reset_bridge',
                  arguments=[f'/world/{world}/remove@ros_gz_interfaces/srv/DeleteEntity',
-                            f'/world/{world}/create@ros_gz_interfaces/srv/SpawnEntity'])]
+                            f'/world/{world}/create@ros_gz_interfaces/srv/SpawnEntity',
+                            f'/world/{world}/set_pose@ros_gz_interfaces/srv/SetEntityPose'])
+            ] + opponents(context, world, track_file, number)
+
+
+def opponents(context, world, track_file, number):
+    """Start the traffic node, which creates and drives the opponents, if any."""
+    count = int(LaunchConfiguration('opponents').perform(context))
+    if count <= 0:
+        return []
+    share = get_package_share_directory('doublure_worlds')
+    return [Node(package='doublure_traffic', executable='traffic', output='screen',
+                 parameters=[{'world': world, 'track_file': track_file,
+                              'walls_file': os.path.join(share, 'worlds', world + '_walls.json'),
+                              'start_position': number, 'opponents': count,
+                              'opponent_speed': float(
+                                  LaunchConfiguration('opponent_speed').perform(context)),
+                              'seed': int(LaunchConfiguration('seed').perform(context)),
+                              'use_sim_time': True}])]
 
 
 def generate_launch_description():
@@ -100,6 +120,13 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'start_position', default_value='0',
             description='Where the car starts: 0 at the front of the grid, then 1, 2...'),
+        DeclareLaunchArgument(
+            'opponents', default_value='0',
+            description='Opponents on the grid behind or around the car: the generic car, '
+                        'without sensors, driven by the simulator'),
+        DeclareLaunchArgument(
+            'opponent_speed', default_value='2.0',
+            description='Top speed of the opponents, m/s: each one a little more or less'),
         DeclareLaunchArgument(
             'gui', default_value='true', choices=['true', 'false'],
             description='false: no Gazebo window, the simulation is the same'),

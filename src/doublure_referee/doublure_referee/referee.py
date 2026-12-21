@@ -20,6 +20,7 @@ CONFIRM = 1.0
 SCRAPE = 0.5  # s: a collision that lasts longer is worth a second message
 # The models of the world, see doublure_worlds/scripts/track_output.py
 THINGS = {'walls': 'wall', 'obstacles': 'obstacle'}
+OPPONENT = 'opponent_'  # the models of doublure_traffic: told as 'car'
 
 
 class Referee(Node):
@@ -102,7 +103,8 @@ class Referee(Node):
             # model::link::collision; the car is one of the two
             models = [entity.name.split('::')[0]
                       for entity in (contact.collision1, contact.collision2)]
-            thing = next((THINGS[model] for model in models if model in THINGS), None)
+            thing = next((THINGS.get(model, 'car') for model in models
+                          if model in THINGS or model.startswith(OPPONENT)), None)
             if thing is None or not contact.positions:
                 continue  # the ground
             if self.collisions.touch(thing, self.time):

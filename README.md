@@ -56,11 +56,13 @@ ros2 launch doublure_bringup sim.launch.py
 | `world:=` | the track: a file of [`tracks/`](src/doublure_worlds/tracks/), without `.yaml` | `covapsy_2026` |
 | `car:=` | the car: a file of [`config/`](src/doublure_description/config/), without `.yaml` | `ensta_yellow_covapsy2627` |
 | `start_position:=` | where the car starts on the grid of the track: `0` at the front, then `1`, `2`... | `0` |
+| `opponents:=` | [opponents](#opponents) on the other places of the grid | `0` |
+| `opponent_speed:=` | their top speed, m/s: each one a little more or less | `2.0` |
 | `gui:=` | `false`: no Gazebo window, lighter; everything else works the same | `true` |
 | `referee:=` | `true`: [the referee](#the-referee) times the laps, tells the collisions and the faults | `false` |
 | `ideal:=` | `false`: the commands and the sensors make [the errors of the real ones](#the-errors-of-the-real-car) | `true` |
 | `battery:=` | the battery at the start, in volts at rest, as a voltmeter reads it: the motor is stronger with a fuller one; `0` takes the `drive: voltage` of the car | `0` |
-| `seed:=` | with `ideal:=false`, a number: the same errors each time; -1 draws a new one, shown in the terminal | `-1` |
+| `seed:=` | a number: the same errors each time with `ideal:=false`, and the same lines of the opponents; -1 draws a new one, shown in the terminal | `-1` |
 | `record:=` | `true`: [records the run](#record-and-replay) | `false` |
 
 ### The errors of the real car
@@ -80,6 +82,22 @@ in the car file and in the files of its components, most of them still guessed:
 
 `/sim/scan_perfect`, `/sim/camera/image_raw` and `/sim/ultrasonic_perfect` keep the
 LiDAR, the camera and the ultrasonic sensor without their errors, to compare.
+
+### Opponents
+
+With `opponents:=3`, three other cars wait on the grid, and start with the first
+throttle the robot sends. They are the generic car in fixed paints (never red or green,
+the colours of the walls), without sensors, and driven by the simulator: they keep
+their own line along the track (drawn with `seed:=`, as the errors of the sensors:
+a place across the track, waving slowly), speed up and brake smoothly, slow down
+before the turns, each one daring a little more or less, and brake behind a car. They follow their path and nothing pushes them:
+moving obstacles, cheap for the computer (7 of them cost a few percent). The reset
+puts them back on the grid too. A track has room for as many as its start positions
+minus one.
+
+```bash
+ros2 launch doublure_bringup sim.launch.py world:=covapsy_2025 start_position:=2 opponents:=3
+```
 
 ### Connect the robot code
 
@@ -127,7 +145,7 @@ and these events (also on `/sim/event`):
 
 | Event | When |
 | --- | --- |
-| collision | the body of the car hits a wall or an obstacle: which side, at what speed |
+| collision | the body of the car hits a wall, an obstacle or an opponent (`car`): which side, at what speed |
 | scrape | the same, but going along it: at less than 30 degrees |
 | wrong way | it goes back more than 2 m (CoVAPSy rules) |
 | stopped | it does not move for 10 s (CoVAPSy rules) |
@@ -216,6 +234,7 @@ The ROS 2 packages, in [`src/`](src/):
 | [`doublure_sensors`](src/doublure_sensors/) | what the real sensors send, from what Gazebo measures |
 | [`doublure_referee`](src/doublure_referee/) | times the laps, tells the collisions and the faults |
 | [`doublure_reset`](src/doublure_reset/) | puts the car back at the start |
+| [`doublure_traffic`](src/doublure_traffic/) | the opponents, and their simple pilot |
 | [`doublure_teleop`](src/doublure_teleop/) | drives the car by hand |
 | [`doublure_replay`](src/doublure_replay/) | replays a recording |
 | [`doublure_ui`](src/doublure_ui/) | what the windows share: colours, symbols, meters |
